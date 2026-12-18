@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaSense — Smart Water Quality Monitoring &amp; Prediction Prototype</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Role Switcher -->
+    <header class="top-header">
+      <div class="header-main">
+        <div class="brand-group">
+          <div class="brand-mark" aria-hidden="true">AS</div>
+          <div>
+            <div class="eyebrow">PS11 Interactive Prototype · BIS IS 10500 Aligned</div>
+            <h1>AquaSense</h1>
+          </div>
+        </div>
+
+        <nav class="role-nav" aria-label="Switch active user role">
+          <button type="button" class="role-btn active" data-role="public" aria-pressed="true">
+            Public Viewer
+          </button>
+          <button type="button" class="role-btn" data-role="operator" aria-pressed="false">
+            Plant &amp; Supply Operator
+          </button>
+          <button type="button" class="role-btn" data-role="lab" aria-pressed="false">
+            Lab Technician
+          </button>
+          <button type="button" class="role-btn" data-role="manager" aria-pressed="false">
+            Water Manager
+          </button>
+          <button type="button" class="role-btn" data-role="admin" aria-pressed="false">
+            System Admin
+          </button>
+        </nav>
+      </div>
+
+      <!-- Demo Simulation Strip -->
+      <section class="demo-bar" aria-label="Live demonstration simulator">
+        <span class="demo-label">Live Demo Simulator:</span>
+        <div class="demo-actions">
+          <button type="button" id="sim-runoff" class="sim-btn">Simulate Organic Runoff</button>
+          <button type="button" id="sim-industrial" class="sim-btn">Simulate Industrial Acid Spill</button>
+          <button type="button" id="sim-fault" class="sim-btn">Simulate Probe Fault (QARTOD)</button>
+          <button type="button" id="sim-reset" class="sim-btn sim-reset">Reset Demo</button>
+        </div>
+        <div id="demo-toast" class="demo-toast" aria-live="polite"></div>
+      </section>
+    </header>
+
+    <!-- Main Role Workspace -->
+    <main id="workspace" class="workspace" aria-live="polite"></main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <span>AquaSense (PS11) Demonstration Prototype · Automated WQMS Telemetry, Anomaly Detection &amp; Contamination Risk Prediction</span>
+      <span>Reference Standard: BIS IS 10500 · Automated QA/QC: QARTOD + Persistence Gating</span>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
