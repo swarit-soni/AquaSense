@@ -98,12 +98,14 @@ The system serves five distinct user groups—Plant & Supply Operators, Lab Tech
 - Stores validated live and historical measurements and supplies station metadata, limits, and validated readings to authorized consuming modules.
 
 ### 4.3 Contamination Risk Intelligence
-**Responsibility.** Analyzes validated station readings against historical baselines to detect abnormal patterns, predict contamination risk, and generate testing or treatment recommendations.
+**Responsibility.** Analyzes validated station readings against seasonal and diurnal baselines using a dual-process (System-1 fast decision + System-2 async deep analysis) ML and deterministic BIS IS 10500 safety-floor engine to forecast contamination risk, estimate time-to-breach, and generate testing or treatment recommendations.
 
-- Maintains normal parameter baselines per station using validated historical telemetry.
-- Detects abnormal multi-parameter patterns and forecasts contamination risk levels and trend directions before BIS IS 10500 safe limits are breached.
-- Generates plain-language explanations of abnormal parameter shifts along with recommended confirmatory lab tests and immediate treatment or containment measures.
-- Signals Incident & Alert Management whenever abnormal patterns or elevated contamination risk predictions cross warning criteria.
+- Maintains normal parameter baselines per station partitioned by seasonal and diurnal context buckets using validated historical telemetry.
+- Executes a synchronous **System-1 fast decision path** (trained multivariate anomaly and calibrated risk models with a non-negotiable deterministic **BIS IS 10500 safety floor**) on every telemetry arrival to compute risk level, trend direction, prediction confidence, and projected time-to-breach without delaying urgent alerts.
+- Triggers an asynchronous **System-2 deep analysis path** when anomalies are detected to perform multi-window root-cause attribution, cross-station regional correlation, and richer explanation enrichment without blocking alert dispatch.
+- Consumes finalized *Lab-Confirmed* and *False Alarm* outcomes from **Lab Verification** in a closed-loop calibration and drift-monitoring workflow to improve model accuracy over time, with shadow deployment and rollback safeguards.
+- Generates plain-language explanations of abnormal parameter shifts along with recommended confirmatory lab tests and immediate treatment or containment measures grounded in approved SOPs.
+- Signals **Incident & Alert Management** whenever abnormal patterns or elevated contamination risk predictions cross warning criteria.
 
 ### 4.4 Incident & Alert Management
 **Responsibility.** Tracks active contamination warnings through operator acknowledgement, treatment action logging, priority escalation, and final resolution.
@@ -129,11 +131,12 @@ The system serves five distinct user groups—Plant & Supply Operators, Lab Tech
 - Owns all message formatting and delivery logic so notification channels can change without modifying the modules that raise events.
 
 ### 4.7 Analytics & Reporting
-**Responsibility.** Provides water managers with multi-station risk overviews, historical trend inspection, recurring pattern views, and exportable measurement and incident reports.
+**Responsibility.** Provides water managers with multi-station risk overviews, historical trend inspection, recurring pattern views, exportable measurement and incident reports, and grounded LLM narrative briefs and natural-language analytics Q&A.
 
-- Aggregates station metadata, live safety status, predicted risk levels, and trend directions into a multi-station overview highlighting priority sites.
+- Aggregates station metadata, live safety status, predicted risk levels, confidence, time-to-breach, and trend directions into a multi-station overview highlighting priority sites.
 - Enables water managers to inspect historical parameter timelines, recurring contamination patterns, and incident logs across selectable date ranges.
-- Generates exportable station measurement histories and incident resolution reports for regulatory, health, or community review.
+- Generates deterministic, exportable station measurement histories and incident resolution reports for regulatory, health, or community review.
+- Provides an optional, RBAC-scoped **grounded LLM narrative and Q&A layer** that synthesizes executive briefs and answers manager questions strictly over retrieved structured projections, enforces deterministic numeric/citation verification, never computes risk scores or chemical dosages, and falls back cleanly to deterministic templates when unavailable or unverified.
 
 ### 4.8 Public Water Safety Portal
 **Responsibility.** Provides login-free public access to search stations, view validated readings with *AI-Predicted* versus *Lab-Confirmed* status, explore trends, and download public datasets and resolved advisories.
@@ -154,7 +157,8 @@ Connections are intentional and sparse. Each row records the initiating module (
 | :--- | :--- | :--- |
 | All authenticated modules | **Identity & Access Control** | Verifies user identity and role permissions before permitting internal actions. |
 | **Station & Telemetry Registry** | **Notification & Escalation Service** | Sends station offline and invalid/flatlined probe fault signals so system admins receive hardware maintenance notices separately from contamination alerts. |
-| **Contamination Risk Intelligence** | **Station & Telemetry Registry** | Reads validated live and historical station readings and BIS IS 10500 limits to compute baselines, detect anomalies, and predict contamination risk. |
+| **Contamination Risk Intelligence** | **Station & Telemetry Registry** | Reads validated live and historical station readings, station profiles, and BIS IS 10500 limits to compute seasonal/diurnal baselines, detect anomalies, forecast time-to-breach, and correlate regional stations. |
+| **Contamination Risk Intelligence** | **Lab Verification** | Reads finalized BIS IS 10500 lab outcomes (*Lab-Confirmed* or *False Alarm*) in an acyclic feedback loop to calibrate risk models, monitor performance drift, and gate shadow-to-active promotions. |
 | **Contamination Risk Intelligence** | **Incident & Alert Management** | Sends detected abnormal patterns, risk predictions, and recommended test/treatment guidance to open or update contamination warnings. |
 | **Incident & Alert Management** | **Station & Telemetry Registry** | Reads station metadata (location, source type, priority status) to evaluate priority-site escalation rules and contextualize warnings. |
 | **Incident & Alert Management** | **Notification & Escalation Service** | Sends contamination alert and escalation signals so operators and water managers are notified according to station routing rules. |

@@ -46,6 +46,7 @@ flowchart TB
 
         %% Intelligence & incident dependencies
         CRI -.->|"Validated Telemetry"| STR
+        CRI -.->|"Lab Outcomes"| LV
         IAM -.->|"Risk Predictions"| CRI
         IAM -.->|"Station Metadata"| STR
         IAM -.->|"Alert & Escalation"| NES
@@ -85,12 +86,12 @@ flowchart TB
 | Component | Single Responsibility | Provided Interfaces (Lollipops) | Required Interfaces (Sockets) |
 | :--- | :--- | :--- | :--- |
 | **Station & Telemetry Registry** | Registers WQMS stations, validates incoming sensor readings, and isolates hardware faults. | `Validated Telemetry`, `Station Metadata` | `Hardware Notice` (*Notification & Escalation*), `Auth & Roles` (*Identity & Access*) |
-| **Contamination Risk Intelligence** | Analyzes validated readings against historical baselines to forecast contamination risk and suggest actions. | `Risk Predictions` | `Validated Telemetry` (*Station & Telemetry*) |
+| **Contamination Risk Intelligence** | Analyzes validated readings against seasonal/diurnal baselines via a System-1 fast ML + BIS safety-floor path and System-2 async deep analysis, calibrated by lab outcomes. | `Risk Predictions` | `Validated Telemetry` (*Station & Telemetry*), `Lab Outcomes` (*Lab Verification*) |
 | **Incident & Alert Management** | Tracks contamination warnings through operator acknowledgement, action logging, escalation, and closure. | `Incident Records`, `Public Status` | `Risk Predictions` (*Risk Intelligence*), `Station Metadata` (*Station & Telemetry*), `Confirmatory Testing` (*Lab Verification*), `Alert & Escalation` (*Notification & Escalation*), `Auth & Roles` (*Identity & Access*) |
 | **Lab Verification** | Manages the prioritized confirmatory testing queue and records formal BIS IS 10500 lab outcomes. | `Confirmatory Testing` | `Auth & Roles` (*Identity & Access*) |
 | **Notification & Escalation Service** | Stores station alert routing rules and delivers contamination alerts, escalations, and hardware notices. | `Send Notice` (`Alert & Escalation`, `Hardware Notice`) | `Auth & Roles` (*Identity & Access*) |
 | **Identity & Access Control** | Authenticates internal users and enforces role-based access permissions. | `Auth & Roles` | *(None — foundational auth provider)* |
-| **Analytics & Reporting** | Aggregates multi-station risk overviews, historical trends, and regulatory exports for water managers. | *(None — leaf consumer)* | `Validated Telemetry` (*Station & Telemetry*), `Risk Predictions` (*Risk Intelligence*), `Incident Records` (*Incident & Alert*), `Auth & Roles` (*Identity & Access*) |
+| **Analytics & Reporting** | Aggregates multi-station risk overviews, historical trends, regulatory exports, and grounded LLM narrative briefs/Q&A for water managers. | *(None — leaf consumer)* | `Validated Telemetry` (*Station & Telemetry*), `Risk Predictions` (*Risk Intelligence*), `Incident Records` (*Incident & Alert*), `Auth & Roles` (*Identity & Access*) |
 | **Public Water Safety Portal** | Serves login-free station search, validated readings, verification status, and public downloads. | *(None — leaf consumer)* | `Validated Telemetry` (*Station & Telemetry*), `Risk Predictions` (*Risk Intelligence*), `Public Status` (*Incident & Alert*) |
 
 ---
