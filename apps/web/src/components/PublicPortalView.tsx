@@ -78,8 +78,71 @@ function ParameterMetric({ reading }: { reading: PublicParameterReadingDto }) {
   );
 }
 
+type PublicLanguage = "EN" | "HI" | "MR";
+
+const UI_COPY: Record<
+  PublicLanguage,
+  {
+    searchPlaceholder: string;
+    prioritySites: string;
+    measurementsCsv: string;
+    advisoriesJson: string;
+    aiPredicted: string;
+    labConfirmed: string;
+    riskPrediction: string;
+    breachIn: string;
+    historicalTrend: string;
+    resolvedAdvisories: string;
+    noAdvisories: string;
+    noStations: string;
+  }
+> = {
+  EN: {
+    searchPlaceholder: "Search station, ward, or school...",
+    prioritySites: "Priority Sites",
+    measurementsCsv: "Measurements CSV",
+    advisoriesJson: "Advisories JSON",
+    aiPredicted: "AI-Predicted",
+    labConfirmed: "Lab-Confirmed",
+    riskPrediction: "Risk Prediction:",
+    breachIn: "Breach in",
+    historicalTrend: "Historical Trend",
+    resolvedAdvisories: "Resolved Advisories",
+    noAdvisories: "No resolved advisories.",
+    noStations: "No stations found.",
+  },
+  HI: {
+    searchPlaceholder: "स्टेशन, वार्ड या स्कूल खोजें...",
+    prioritySites: "प्राथमिकता स्थल",
+    measurementsCsv: "माप CSV",
+    advisoriesJson: "सलाह JSON",
+    aiPredicted: "एआई-पूर्वानुमानित",
+    labConfirmed: "प्रयोगशाला-पुष्ट",
+    riskPrediction: "जोखिम पूर्वानुमान:",
+    breachIn: "सीमा उल्लंघन",
+    historicalTrend: "ऐतिहासिक रुझान",
+    resolvedAdvisories: "सुलझाई गई सलाह",
+    noAdvisories: "कोई हालिया सलाह नहीं।",
+    noStations: "कोई स्टेशन नहीं मिला।",
+  },
+  MR: {
+    searchPlaceholder: "स्टेशन, प्रभाग किंवा शाळा शोधा...",
+    prioritySites: "प्राधान्य स्थळे",
+    measurementsCsv: "मोजमाप CSV",
+    advisoriesJson: "सूचना JSON",
+    aiPredicted: "एआय-अंदाजित",
+    labConfirmed: "प्रयोगशाळा-पुष्ट",
+    riskPrediction: "धोका अंदाज:",
+    breachIn: "मर्यादा उल्लंघन",
+    historicalTrend: "ऐतिहासिक कल",
+    resolvedAdvisories: "निवारित सूचना",
+    noAdvisories: "कोणत्याही निवारित सूचना नाहीत.",
+    noStations: "कोणतेही स्टेशन सापडले नाही.",
+  },
+};
+
 export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
-  const [language, setLanguage] = useState<"EN" | "HI">("EN");
+  const [language, setLanguage] = useState<PublicLanguage>("EN");
   const [trendRange, setTrendRange] = useState<"30D" | "90D">("30D");
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityOnly, setPriorityOnly] = useState(false);
@@ -222,6 +285,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
 
   const isLabConfirmed =
     selectedOverview?.verificationStatus === "LAB_CONFIRMED";
+  const copy = UI_COPY[language];
 
   const trendSeries = (selectedOverview?.latestReadings ?? []).map((r, i) => ({
     label: PARAMETER_LABELS[r.parameterCode] ?? `P${i + 1}`,
@@ -239,11 +303,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={
-                language === "HI"
-                  ? "स्टेशन या वार्ड खोजें..."
-                  : "Search station, ward, or school..."
-              }
+              placeholder={copy.searchPlaceholder}
               className="w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#0A0A0A] placeholder:text-[#525866] outline-none focus:border-[#006689]"
             />
           </div>
@@ -257,22 +317,28 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                 : "border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A]"
             }`}
           >
-            Priority Sites
+            {copy.prioritySites}
           </button>
 
           <div className="inline-flex rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-0.5">
-            {(["EN", "HI"] as const).map((lang) => (
+            {(
+              [
+                { code: "EN", label: "EN" },
+                { code: "HI", label: "हिन्दी" },
+                { code: "MR", label: "मराठी" },
+              ] as const
+            ).map((lang) => (
               <button
-                key={lang}
+                key={lang.code}
                 type="button"
-                onClick={() => setLanguage(lang)}
+                onClick={() => setLanguage(lang.code)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  language === lang
+                  language === lang.code
                     ? "bg-[#006689] text-[#FFFFFF]"
                     : "text-[#525866] hover:text-[#0A0A0A]"
                 }`}
               >
-                {lang === "EN" ? "EN" : "हिन्दी"}
+                {lang.label}
               </button>
             ))}
           </div>
@@ -288,7 +354,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
-            Measurements CSV
+            {copy.measurementsCsv}
           </button>
           <button
             type="button"
@@ -297,7 +363,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
-            Advisories JSON
+            {copy.advisoriesJson}
           </button>
         </div>
       </div>
@@ -315,7 +381,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
             {loadingList && visibleStations.length === 0 ? (
               <p className="p-4 text-xs text-[#525866]">Loading stations...</p>
             ) : visibleStations.length === 0 ? (
-              <p className="p-4 text-xs text-[#525866]">No stations found.</p>
+              <p className="p-4 text-xs text-[#525866]">{copy.noStations}</p>
             ) : (
               visibleStations.map((st) => {
                 const isSelected = st.stationId === selectedStationId;
@@ -344,7 +410,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       </p>
                     </div>
                     <span className="shrink-0 rounded-md bg-[#F2F4F6] px-2 py-0.5 text-[10px] font-medium text-[#525866]">
-                      {isLab ? "Lab-Confirmed" : "AI-Predicted"}
+                      {isLab ? copy.labConfirmed : copy.aiPredicted}
                     </span>
                   </button>
                 );
@@ -381,9 +447,11 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${activeBannerStyle.accent}`}
                       />
-                      {language === "HI"
-                        ? activeBannerStyle.labelHi
-                        : activeBannerStyle.labelEn}
+                      {language === "MR"
+                        ? activeBannerStyle.labelMr
+                        : language === "HI"
+                          ? activeBannerStyle.labelHi
+                          : activeBannerStyle.labelEn}
                     </span>
                     <span
                       className={`rounded-md px-2.5 py-1 text-xs font-medium ${
@@ -393,7 +461,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       }`}
                     >
                       {selectedOverview.verificationBadgeLabel ||
-                        (isLabConfirmed ? "Lab-Confirmed" : "AI-Predicted")}
+                        (isLabConfirmed ? copy.labConfirmed : copy.aiPredicted)}
                     </span>
                   </div>
                 </div>
@@ -418,7 +486,9 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                 {selectedOverview.riskPrediction && (
                   <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-4 py-3 text-xs">
                     <div>
-                      <span className="text-[#525866]">Risk Prediction: </span>
+                      <span className="text-[#525866]">
+                        {copy.riskPrediction}{" "}
+                      </span>
                       <span className="font-semibold text-[#0A0A0A] tabular-telemetry">
                         {Math.round(selectedOverview.riskPrediction.riskScore)}%{" "}
                         {formatLabel(selectedOverview.riskPrediction.riskLevel)}
@@ -434,7 +504,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                     {selectedOverview.riskPrediction
                       .predictedTimeToBreachMinutes !== null && (
                       <span className="font-medium text-[#C2410C] tabular-telemetry">
-                        Breach in{" "}
+                        {copy.breachIn}{" "}
                         {
                           selectedOverview.riskPrediction
                             .predictedTimeToBreachMinutes
@@ -456,7 +526,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
           <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
-                Historical Trend
+                {copy.historicalTrend}
               </h2>
               <div className="inline-flex rounded-md border border-[#E3E7EB] p-0.5">
                 {(["30D", "90D"] as const).map((r) => (
@@ -526,13 +596,13 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
           {/* Resolved Public Advisories */}
           <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
-              Resolved Advisories
+              {copy.resolvedAdvisories}
             </h2>
 
             <div className="mt-3 divide-y divide-[#E3E7EB]">
               {advisories.length === 0 ? (
                 <p className="py-2 text-xs text-[#525866]">
-                  No resolved advisories.
+                  {copy.noAdvisories}
                 </p>
               ) : (
                 advisories.slice(0, 5).map((adv) => (

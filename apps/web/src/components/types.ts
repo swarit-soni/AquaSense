@@ -120,7 +120,7 @@ export interface PublicStationCardDto {
   confidenceBand: PublicConfidenceBand | null;
   predictedTimeToBreachMinutes: number | null;
   projectedBreachParameter: WaterParameter | null;
-  summaryLanguage: "EN" | "HI" | string;
+  summaryLanguage: "EN" | "HI" | "MR" | string;
   isFallbackLanguage?: boolean;
   localizedSummary: string | null;
   lastUpdatedAt: string | null;
@@ -535,6 +535,7 @@ export function getSafetyBannerStyle(banner: PublicSafetyBanner): {
   accent: string;
   labelEn: string;
   labelHi: string;
+  labelMr: string;
 } {
   switch (banner) {
     case "SAFE":
@@ -544,6 +545,7 @@ export function getSafetyBannerStyle(banner: PublicSafetyBanner): {
         accent: "bg-[#1B7F4C]",
         labelEn: "Safe to Drink",
         labelHi: "पीने के लिए सुरक्षित",
+        labelMr: "पिण्यासाठी सुरक्षित",
       };
     case "CAUTION_ELEVATED_RISK":
       return {
@@ -552,6 +554,7 @@ export function getSafetyBannerStyle(banner: PublicSafetyBanner): {
         accent: "bg-[#B45309]",
         labelEn: "Elevated Risk",
         labelHi: "बढ़ा जोखिम",
+        labelMr: "वाढलेला धोका",
       };
     case "ADVISORY_AI_PREDICTED":
       return {
@@ -560,6 +563,7 @@ export function getSafetyBannerStyle(banner: PublicSafetyBanner): {
         accent: "bg-[#C2410C]",
         labelEn: "AI-Predicted Advisory",
         labelHi: "एआई-पूर्वानुमानित सलाह",
+        labelMr: "एआय-अंदाजित सूचना",
       };
     case "CONFIRMED_CONTAMINATION":
       return {
@@ -568,6 +572,7 @@ export function getSafetyBannerStyle(banner: PublicSafetyBanner): {
         accent: "bg-[#BA1A1A]",
         labelEn: "Lab-Confirmed Contamination",
         labelHi: "प्रयोगशाला-पुष्ट संदूषण",
+        labelMr: "प्रयोगशाळा-पुष्ट दूषितता",
       };
     default:
       return {
@@ -576,6 +581,7 @@ export function getSafetyBannerStyle(banner: PublicSafetyBanner): {
         accent: "bg-[#475569]",
         labelEn: "Data Unavailable",
         labelHi: "डेटा उपलब्ध नहीं",
+        labelMr: "डेटा उपलब्ध नाही",
       };
   }
 }
