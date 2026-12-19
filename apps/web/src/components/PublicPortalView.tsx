@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, MoreHorizontal, Search, X } from "lucide-react";
 import {
   CartesianGrid,
@@ -36,6 +38,7 @@ import {
 
 interface PublicPortalViewProps {
   refreshTick: number;
+  initialStationId?: string | null;
 }
 
 type TrendRange = "6H" | "12H" | "24H";
@@ -105,18 +108,34 @@ function ParameterMetric({
   );
 }
 
-export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
-  const [language, setLanguage] = useState<PublicLanguage>("EN");
-  const [trendRange, setTrendRange] = useState<TrendRange>("24H");
-  const [selectedParam, setSelectedParam] = useState<WaterParameter>("TURBIDITY");
+export function PublicPortalView({
+  refreshTick,
+  initialStationId = null,
+}: PublicPortalViewProps) {
+  const searchParams = useSearchParams();
+  const initialLangParam = searchParams.get("lang");
+  const initialRangeParam = searchParams.get("range");
+  const initialParamCode = searchParams.get("param");
+
+  const [language, setLanguage] = useState<PublicLanguage>(
+    initialLangParam === "HI" || initialLangParam === "MR"
+      ? initialLangParam
+      : "EN",
+  );
+  const [trendRange, setTrendRange] = useState<TrendRange>(
+    initialRangeParam === "6H" || initialRangeParam === "12H"
+      ? initialRangeParam
+      : "24H",
+  );
+  const [selectedParam, setSelectedParam] = useState<WaterParameter>(
+    (initialParamCode as WaterParameter) || "TURBIDITY",
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityOnly, setPriorityOnly] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [stations, setStations] = useState<PublicStationCardDto[]>([]);
-  const [selectedStationId, setSelectedStationId] = useState<string | null>(
-    null,
-  );
+  const selectedStationId = initialStationId ?? null;
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -170,10 +189,6 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
 
       setStations(stationList);
       setAdvisories(advisoryList);
-
-      setSelectedStationId((prev) =>
-        prev && stationList.some((s) => s.stationId === prev) ? prev : null,
-      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load station data",
@@ -421,15 +436,17 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                 language,
               );
 
+              const stationHref =
+                language !== "EN"
+                  ? `/public/stations/${encodeURIComponent(st.stationId)}?lang=${language}`
+                  : `/public/stations/${encodeURIComponent(st.stationId)}`;
+
               return (
-                <button
+                <Link
                   key={st.stationId}
-                  type="button"
-                  onClick={() => {
-                    setExportMenuOpen(false);
-                    setSelectedStationId(st.stationId);
-                  }}
-                  className="flex flex-col justify-between rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 text-left transition-colors hover:border-[#006689] cursor-pointer"
+                  href={stationHref}
+                  onClick={() => setExportMenuOpen(false)}
+                  className="flex flex-col justify-between rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 text-left transition-colors hover:border-[#006689]"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -465,7 +482,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                           )}
                     </span>
                   </div>
-                </button>
+                </Link>
               );
             })}
           </div>
@@ -500,17 +517,14 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedStationId(null);
-            setExportMenuOpen(false);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer"
+        <Link
+          href={language !== "EN" ? `/public?lang=${language}` : "/public"}
+          onClick={() => setExportMenuOpen(false)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {copy.allStations}
-        </button>
+        </Link>
 
         {languageToggle}
       </div>

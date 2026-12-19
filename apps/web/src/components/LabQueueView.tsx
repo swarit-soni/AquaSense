@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import type { LabVerdict } from "@/lib/enums";
 import {
@@ -61,8 +62,12 @@ const DEFAULT_BIS_ROWS: ParameterRow[] = [
 ];
 
 export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestParam = searchParams.get("request");
+
   const [queue, setQueue] = useState<LabQueueItemDto[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(requestParam);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState<LabVerdict | null>(null);
   const [feedback, setFeedback] = useState<{
@@ -258,7 +263,13 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   <button
                     key={req.requestId}
                     type="button"
-                    onClick={() => setSelectedId(req.requestId)}
+                    onClick={() => {
+                      setSelectedId(req.requestId);
+                      router.replace(
+                        `/lab?request=${encodeURIComponent(req.requestId)}`,
+                        { scroll: false },
+                      );
+                    }}
                     className={`w-full p-4 text-left transition-colors cursor-pointer first:rounded-t-xl last:rounded-b-xl ${
                       isSelected ? "bg-[#E3F3FC]/60" : "hover:bg-[#F7F8F8]"
                     }`}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import type { TreatmentActionCategory } from "@/lib/enums";
 import {
@@ -85,8 +86,12 @@ function getTelemetryStatus(reading?: PublicParameterReadingDto): {
 }
 
 export function OperatorView({ token, refreshTick }: OperatorViewProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const incidentParam = searchParams.get("incident");
+
   const [incidents, setIncidents] = useState<IncidentDto[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(incidentParam);
   const [selectedDetail, setSelectedDetail] = useState<IncidentDto | null>(null);
   const [stations, setStations] = useState<PublicStationCardDto[]>([]);
   const [fallbackStationId, setFallbackStationId] = useState<string | null>(
@@ -526,6 +531,10 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                       setSelectedId(inc.incidentId);
                       setShowResolveForm(false);
                       setShowActionForm(false);
+                      router.replace(
+                        `/operator?incident=${encodeURIComponent(inc.incidentId)}`,
+                        { scroll: false },
+                      );
                     }}
                     className={`w-full p-3.5 text-left transition-colors cursor-pointer last:rounded-b-xl ${
                       isSelected ? "bg-[#E3F3FC]/60" : "hover:bg-[#F7F8F8]"
