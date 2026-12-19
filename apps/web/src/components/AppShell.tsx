@@ -7,7 +7,6 @@ import {
   CloudRain,
   FlaskConical,
   Globe,
-  KeyRound,
   LogOut,
   RotateCcw,
   Settings,
@@ -16,6 +15,7 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
+import { translateRole, type UiLanguage } from "./i18n";
 import {
   DEMO_ACCOUNTS,
   apiFetch,
@@ -28,6 +28,7 @@ interface AppShellProps {
   activeTab: ActiveRoleTab;
   onTabChange: (tab: ActiveRoleTab) => void;
   session: AuthSession | null;
+  language: UiLanguage;
   onLoginSuccess: (session: AuthSession, targetTab?: ActiveRoleTab) => void;
   onLogout: () => Promise<void>;
   onScenarioTriggered: (scenario: DemoScenario, message: string) => void;
@@ -36,37 +37,54 @@ interface AppShellProps {
 
 const ROLE_TABS: Array<{
   id: ActiveRoleTab;
-  label: string;
-  shortLabel: string;
+  labelEn: string;
+  labelHi: string;
+  shortEn: string;
+  shortHi: string;
   icon: React.ComponentType<{ className?: string }>;
   requiredRole?: AuthSession["user"]["role"];
 }> = [
-  { id: "PUBLIC", label: "Public Portal", shortLabel: "Public", icon: Globe },
+  {
+    id: "PUBLIC",
+    labelEn: "Public Portal",
+    labelHi: "सार्वजनिक पोर्टल",
+    shortEn: "Public",
+    shortHi: "पोर्टल",
+    icon: Globe,
+  },
   {
     id: "OPERATOR",
-    label: "Operator",
-    shortLabel: "Operator",
+    labelEn: "Operator",
+    labelHi: "ऑपरेटर",
+    shortEn: "Operator",
+    shortHi: "ऑपरेटर",
     icon: ShieldAlert,
     requiredRole: "PLANT_OPERATOR",
   },
   {
     id: "LAB",
-    label: "Lab Queue",
-    shortLabel: "Lab",
+    labelEn: "Lab Queue",
+    labelHi: "लैब कतार",
+    shortEn: "Lab",
+    shortHi: "लैब",
     icon: FlaskConical,
     requiredRole: "LAB_TECHNICIAN",
   },
   {
     id: "ANALYTICS",
-    label: "Manager Analytics",
-    shortLabel: "Analytics",
+    labelEn: "Manager Analytics",
+    labelHi: "प्रबंधक विश्लेषण",
+    shortEn: "Analytics",
+    shortHi: "विश्लेषण",
     icon: BarChart3,
     requiredRole: "WATER_MANAGER",
   },
   {
     id: "ADMIN",
-    label: "System Admin",
-    shortLabel: "Admin",
+    labelEn: "System Admin",
+    labelHi: "सिस्टम एडमिन",
+    shortEn: "Admin",
+    shortHi: "एडमिन",
     icon: Settings,
     requiredRole: "SYSTEM_ADMIN",
   },
@@ -74,33 +92,38 @@ const ROLE_TABS: Array<{
 
 const DEMO_SCENARIOS: Array<{
   id: DemoScenario;
-  label: string;
+  labelEn: string;
+  labelHi: string;
   icon: React.ComponentType<{ className?: string }>;
   accentClass: string;
 }> = [
   {
     id: "MONSOON_RUNOFF",
-    label: "Monsoon Runoff",
+    labelEn: "Monsoon Runoff",
+    labelHi: "मानसून अपवाह",
     icon: CloudRain,
-    accentClass: "hover:bg-[#C2E8FF] hover:text-[#001E2B]",
+    accentClass: "hover:bg-[#CFEAFC] hover:text-[#001E2B]",
   },
   {
     id: "CHEMICAL_SPIKE",
-    label: "Chemical Spike",
+    labelEn: "Chemical Spike",
+    labelHi: "रासायनिक स्पाइक",
     icon: Zap,
-    accentClass: "hover:bg-[#FFEDD5] hover:text-[#7C2D12]",
+    accentClass: "hover:bg-[#FDE2C8] hover:text-[#6C250D]",
   },
   {
     id: "FLATLINED_PROBE",
-    label: "Flatlined Probe",
+    labelEn: "Flatlined Probe",
+    labelHi: "फ्लैटलाइन प्रोब",
     icon: Wrench,
-    accentClass: "hover:bg-[#E6DEFF] hover:text-[#1C1736]",
+    accentClass: "hover:bg-[#E3DCFA] hover:text-[#1B1633]",
   },
   {
     id: "RESET",
-    label: "Reset Demo",
+    labelEn: "Reset Demo",
+    labelHi: "डेमो रीसेट",
     icon: RotateCcw,
-    accentClass: "hover:bg-[#D8F3E5] hover:text-[#0D4A2B]",
+    accentClass: "hover:bg-[#D1F0DF] hover:text-[#093B21]",
   },
 ];
 
@@ -108,6 +131,7 @@ export function AppShell({
   activeTab,
   onTabChange,
   session,
+  language,
   onLoginSuccess,
   onLogout,
   onScenarioTriggered,
@@ -126,7 +150,13 @@ export function AppShell({
   const [manualEmail, setManualEmail] = useState("");
   const [manualPassword, setManualPassword] = useState("");
 
+  const isHi = language === "HI";
   const activeTabMeta = ROLE_TABS.find((t) => t.id === activeTab);
+  const activeTabLabel = activeTabMeta
+    ? isHi
+      ? activeTabMeta.labelHi
+      : activeTabMeta.labelEn
+    : "";
   const needsAuth = activeTab !== "PUBLIC";
   const isRoleMismatch =
     needsAuth &&
@@ -208,13 +238,13 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F8F8] text-[#000000]">
-      {/* M3 Top App Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#DFE3E7] bg-[#FFFFFF]/95 backdrop-blur-md">
+    <div className="min-h-screen bg-[#EEF2F6] text-[#0B131E]">
+      {/* Minimal Borderless Top App Bar */}
+      <header className="sticky top-0 z-30 bg-[#FFFFFF]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Brand Emblem */}
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#DFE3E7] bg-[#FFFFFF] p-1">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EEF2F6] p-1">
               <img
                 src="/aquasense-logo.svg"
                 alt="AquaSense iconmark"
@@ -222,24 +252,21 @@ export function AppShell({
               />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-base font-bold tracking-tight text-[#000000]">
-                  AquaSense
-                </span>
-                <span className="rounded-full bg-[#C2E8FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#001E2B]">
-                  BIS IS 10500
-                </span>
-              </div>
-              <p className="text-xs text-[#44474E]">
-                Intelligence That Flows. · Sense Beyond Sight.
+              <span className="text-base font-bold tracking-tight text-[#0B131E]">
+                AquaSense
+              </span>
+              <p className="text-xs text-[#3E4C5E]">
+                {isHi
+                  ? "प्रवाहमान बुद्धिमत्ता · दृष्टि से परे संवेदना"
+                  : "Intelligence That Flows. · Sense Beyond Sight."}
               </p>
             </div>
           </div>
 
-          {/* M3 Segmented Role Tabs */}
+          {/* Tonal Segmented Role Tabs */}
           <nav
             aria-label="AquaSense Role Workspaces"
-            className="flex flex-wrap items-center gap-1 rounded-full border border-[#DFE3E7] bg-[#F0F4F7] p-1"
+            className="flex flex-wrap items-center gap-1 rounded-full bg-[#E3EAF1] p-1"
           >
             {ROLE_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -251,58 +278,59 @@ export function AppShell({
                   onClick={() => onTabChange(tab.id)}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     isActive
-                      ? "bg-[#006689] text-[#FFFFFF]"
-                      : "text-[#44474E] hover:bg-[#FFFFFF]/80 hover:text-[#000000]"
+                      ? "bg-[#005C7A] text-[#FFFFFF]"
+                      : "text-[#3E4C5E] hover:bg-[#FFFFFF]/80 hover:text-[#0B131E]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">{tab.label}</span>
-                  <span className="md:hidden">{tab.shortLabel}</span>
+                  <span className="hidden md:inline">
+                    {isHi ? tab.labelHi : tab.labelEn}
+                  </span>
+                  <span className="md:hidden">
+                    {isHi ? tab.shortHi : tab.shortEn}
+                  </span>
                 </button>
               );
             })}
           </nav>
 
-          {/* Active Session Pill */}
-          <div className="flex items-center gap-2">
-            {session ? (
-              <div className="flex items-center gap-2 rounded-full border border-[#DFE3E7] bg-[#F0F4F7] py-1 pl-3 pr-1.5">
-                <div className="text-right leading-tight">
-                  <p className="text-xs font-semibold text-[#000000]">
-                    {session.user.fullName}
-                  </p>
-                  <p className="text-[10px] font-medium text-[#605A7D]">
-                    {session.user.role.replace(/_/g, " ")}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void onLogout()}
-                  title="Sign out"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#FFFFFF] text-[#44474E] border border-[#DFE3E7] hover:bg-[#FFDAD6] hover:text-[#410002] transition-colors cursor-pointer"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                </button>
+          {/* Active Session Control (shown only when signed in) */}
+          {session && (
+            <div className="flex items-center gap-2 rounded-full bg-[#E3EAF1] py-1 pl-3.5 pr-1.5">
+              <div className="text-right leading-tight">
+                <p className="text-xs font-semibold text-[#0B131E]">
+                  {session.user.fullName}
+                </p>
+                <p className="text-[10px] font-medium text-[#534D70]">
+                  {translateRole(session.user.role, language)}
+                </p>
               </div>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8F3E5] px-3 py-1 text-xs font-semibold text-[#0D4A2B]">
-                <Globe className="h-3.5 w-3.5" />
-                Public Access
-              </span>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={() => void onLogout()}
+                title={isHi ? "लॉग आउट" : "Sign out"}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#FFFFFF] text-[#3E4C5E] hover:bg-[#FDD2CE] hover:text-[#410002] transition-colors cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Live Demo Simulator Bar */}
-        <div className="border-t border-[#DFE3E7] bg-[#F0F4F7]/75">
+        <div className="bg-[#E3EAF1]">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#001E2B]">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#C2E8FF] text-[#006689]">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#CFEAFC] text-[#005C7A]">
                 <Activity className="h-3.5 w-3.5" />
               </span>
-              <span>Live Scenario Simulator</span>
-              <span className="hidden text-[11px] font-normal text-[#44474E] sm:inline">
-                Inject real-time telemetry into the live pipeline
+              <span>
+                {isHi ? "लाइव परिदृश्य सिम्युलेटर" : "Live Scenario Simulator"}
+              </span>
+              <span className="hidden text-[11px] font-normal text-[#3E4C5E] sm:inline">
+                {isHi
+                  ? "लाइव पाइपलाइन में रीयल-टाइम टेलीमेट्री भेजें"
+                  : "Inject real-time telemetry into the live pipeline"}
               </span>
             </div>
 
@@ -316,12 +344,18 @@ export function AppShell({
                     type="button"
                     disabled={triggeringScenario !== null}
                     onClick={() => void handleTriggerScenario(sc.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#000000] transition-colors cursor-pointer disabled:opacity-50 ${sc.accentClass}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#0B131E] transition-colors cursor-pointer disabled:opacity-50 ${sc.accentClass}`}
                   >
                     <Icon
                       className={`h-3.5 w-3.5 ${isBusy ? "animate-spin" : ""}`}
                     />
-                    {isBusy ? "Running..." : sc.label}
+                    {isBusy
+                      ? isHi
+                        ? "चल रहा है..."
+                        : "Running..."
+                      : isHi
+                        ? sc.labelHi
+                        : sc.labelEn}
                   </button>
                 );
               })}
@@ -335,10 +369,10 @@ export function AppShell({
         {/* Scenario Trigger Toast */}
         {scenarioNotice && (
           <div
-            className={`mb-5 flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${
+            className={`mb-5 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm ${
               scenarioNotice.type === "success"
-                ? "border-[#C2E8FF] bg-[#C2E8FF]/50 text-[#001E2B]"
-                : "border-[#FFDAD6] bg-[#FFDAD6] text-[#410002]"
+                ? "bg-[#CFEAFC] text-[#001E2B]"
+                : "bg-[#FDD2CE] text-[#410002]"
             }`}
           >
             <div className="flex items-center gap-2.5">
@@ -350,44 +384,62 @@ export function AppShell({
               onClick={() => setScenarioNotice(null)}
               className="rounded-full px-2.5 py-0.5 text-xs font-semibold hover:bg-black/5 cursor-pointer"
             >
-              Dismiss
+              {isHi ? "बंद करें" : "Dismiss"}
             </button>
           </div>
         )}
 
         {/* 1-Click Demo Role Login Banner when needed */}
         {needsAuth && (!session || isRoleMismatch) && (
-          <section className="mb-6 rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
+          <section className="mb-6 rounded-3xl bg-[#FFFFFF] p-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[#E6DEFF] px-3 py-1 text-xs font-semibold text-[#1C1736]">
-                  <KeyRound className="h-3.5 w-3.5" />
-                  Role-Based Access Control
-                </div>
-                <h2 className="text-lg font-bold text-[#000000]">
+                <h2 className="text-lg font-bold text-[#0B131E]">
                   {isRoleMismatch
-                    ? `Switch role for ${activeTabMeta?.label}`
-                    : `Sign in to access ${activeTabMeta?.label}`}
+                    ? isHi
+                      ? `${activeTabLabel} के लिए भूमिका बदलें`
+                      : `Switch role for ${activeTabLabel}`
+                    : isHi
+                      ? `${activeTabLabel} एक्सेस करने के लिए साइन इन करें`
+                      : `Sign in to access ${activeTabLabel}`}
                 </h2>
-                <p className="text-sm text-[#44474E]">
-                  Use a 1-click demo credential (password{" "}
-                  <code className="rounded bg-[#F0F4F7] px-1.5 py-0.5 text-xs font-semibold text-[#001E2B]">
-                    aquasense123
-                  </code>
-                  ) or sign in with your station account.
+                <p className="text-sm text-[#3E4C5E]">
+                  {isHi ? (
+                    <>
+                      1-क्लिक डेमो खाते का उपयोग करें (पासवर्ड{" "}
+                      <code className="rounded bg-[#E3EAF1] px-1.5 py-0.5 text-xs font-semibold text-[#001E2B]">
+                        aquasense123
+                      </code>
+                      ) या अपने स्टेशन खाते से साइन इन करें।
+                    </>
+                  ) : (
+                    <>
+                      Use a 1-click demo credential (password{" "}
+                      <code className="rounded bg-[#E3EAF1] px-1.5 py-0.5 text-xs font-semibold text-[#001E2B]">
+                        aquasense123
+                      </code>
+                      ) or sign in with your station account.
+                    </>
+                  )}
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setShowManualLogin((prev) => !prev)}
-                className="self-start rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-4 py-2 text-xs font-semibold text-[#000000] hover:bg-[#C2E8FF] hover:text-[#001E2B] transition-colors cursor-pointer lg:self-center"
+                className="self-start rounded-full bg-[#E3EAF1] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#CFEAFC] hover:text-[#001E2B] transition-colors cursor-pointer lg:self-center"
               >
-                {showManualLogin ? "Hide Manual Login" : "Manual Email Login"}
+                {showManualLogin
+                  ? isHi
+                    ? "मैनुअल लॉगिन छुपाएँ"
+                    : "Hide Manual Login"
+                  : isHi
+                    ? "ईमेल से लॉगिन"
+                    : "Manual Email Login"}
               </button>
             </div>
 
-            {/* Demo Quick-Login Pills */}
+            {/* Demo Quick-Login Cards */}
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {DEMO_ACCOUNTS.map((acct) => {
                 const isRecommended = acct.tab === activeTab;
@@ -398,26 +450,30 @@ export function AppShell({
                     type="button"
                     disabled={loggingInEmail !== null}
                     onClick={() => void handleQuickLogin(acct.email, acct.tab)}
-                    className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-colors cursor-pointer disabled:opacity-60 ${
+                    className={`flex flex-col items-start rounded-2xl p-4 text-left transition-colors cursor-pointer disabled:opacity-60 ${
                       isRecommended
-                        ? "border-[#006689] bg-[#C2E8FF]/40"
-                        : "border-[#DFE3E7] bg-[#F0F4F7]/60 hover:bg-[#F0F4F7]"
+                        ? "bg-[#CFEAFC] text-[#001E2B]"
+                        : "bg-[#EEF2F6] hover:bg-[#E3EAF1]"
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-[#000000]">
-                        {acct.label}
+                      <span className="text-sm font-bold text-[#0B131E]">
+                        {isHi ? translateRole(acct.role, "HI") : acct.label}
                       </span>
                       {isRecommended && (
-                        <span className="rounded-full bg-[#006689] px-2 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
-                          Recommended
+                        <span className="rounded-full bg-[#005C7A] px-2 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
+                          {isHi ? "अनुशंसित" : "Recommended"}
                         </span>
                       )}
                     </div>
-                    <span className="mt-1 text-xs font-medium text-[#006689]">
-                      {isBusy ? "Signing in..." : acct.email}
+                    <span className="mt-1 text-xs font-medium text-[#005C7A]">
+                      {isBusy
+                        ? isHi
+                          ? "साइन इन हो रहा है..."
+                          : "Signing in..."
+                        : acct.email}
                     </span>
-                    <span className="mt-1.5 text-[11px] leading-snug text-[#44474E]">
+                    <span className="mt-1.5 text-[11px] leading-snug text-[#3E4C5E]">
                       {acct.description}
                     </span>
                   </button>
@@ -428,11 +484,11 @@ export function AppShell({
             {showManualLogin && (
               <form
                 onSubmit={(e) => void handleManualLogin(e)}
-                className="mt-4 flex flex-wrap items-end gap-3 rounded-2xl bg-[#F0F4F7] p-4"
+                className="mt-4 flex flex-wrap items-end gap-3 rounded-2xl bg-[#EEF2F6] p-4"
               >
                 <div className="min-w-[200px] flex-1">
-                  <label className="mb-1 block text-xs font-semibold text-[#44474E]">
-                    Email
+                  <label className="mb-1 block text-xs font-semibold text-[#3E4C5E]">
+                    {isHi ? "ईमेल" : "Email"}
                   </label>
                   <input
                     type="email"
@@ -440,12 +496,12 @@ export function AppShell({
                     value={manualEmail}
                     onChange={(e) => setManualEmail(e.target.value)}
                     placeholder="operator@aquasense.in"
-                    className="w-full rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-4 py-2 text-sm text-[#000000] outline-none focus:border-[#006689]"
+                    className="w-full rounded-full bg-[#FFFFFF] px-4 py-2 text-sm text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
                   />
                 </div>
                 <div className="min-w-[180px] flex-1">
-                  <label className="mb-1 block text-xs font-semibold text-[#44474E]">
-                    Password
+                  <label className="mb-1 block text-xs font-semibold text-[#3E4C5E]">
+                    {isHi ? "पासवर्ड" : "Password"}
                   </label>
                   <input
                     type="password"
@@ -453,21 +509,21 @@ export function AppShell({
                     value={manualPassword}
                     onChange={(e) => setManualPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-4 py-2 text-sm text-[#000000] outline-none focus:border-[#006689]"
+                    className="w-full rounded-full bg-[#FFFFFF] px-4 py-2 text-sm text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={loggingInEmail !== null}
-                  className="rounded-full bg-[#006689] px-6 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer disabled:opacity-60"
+                  className="rounded-full bg-[#005C7A] px-6 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#00465E] transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  Sign In
+                  {isHi ? "साइन इन" : "Sign In"}
                 </button>
               </form>
             )}
 
             {loginError && (
-              <p className="mt-3 rounded-xl bg-[#FFDAD6] px-3.5 py-2 text-xs font-semibold text-[#410002]">
+              <p className="mt-3 rounded-xl bg-[#FDD2CE] px-3.5 py-2 text-xs font-semibold text-[#410002]">
                 {loginError}
               </p>
             )}

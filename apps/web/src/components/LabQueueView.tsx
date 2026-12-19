@@ -208,13 +208,13 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] px-6 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#FFFFFF] px-6 py-5">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6DEFF] px-3 py-1 text-xs font-semibold text-[#1C1736]">
             <FlaskConical className="h-3.5 w-3.5" />
             District / Sub-Divisional Water Testing Lab
           </span>
-          <h1 className="mt-1.5 text-xl font-bold text-[#000000]">
+          <h1 className="mt-1.5 text-xl font-bold text-[#0B131E]">
             Prioritized BIS IS 10500 Confirmatory Queue
           </h1>
         </div>
@@ -222,7 +222,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
         <button
           type="button"
           onClick={() => void fetchQueue()}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-4 py-2 text-xs font-semibold text-[#000000] hover:bg-[#E6DEFF] hover:text-[#1C1736] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#E6DEFF] hover:text-[#1C1736] transition-colors cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh Queue
@@ -231,10 +231,10 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
 
       {feedback && (
         <div
-          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs font-semibold ${
+          className={`flex items-center justify-between rounded-2xl px-4 py-3 text-xs font-semibold ${
             feedback.type === "success"
-              ? "border-[#D8F3E5] bg-[#D8F3E5] text-[#0D4A2B]"
-              : "border-[#FFDAD6] bg-[#FFDAD6] text-[#410002]"
+              ? "bg-[#D8F3E5] text-[#0D4A2B]"
+              : "bg-[#FFDAD6] text-[#410002]"
           }`}
         >
           <span>{feedback.text}</span>
@@ -252,16 +252,16 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
         {/* Left: Prioritized Chemist Queue */}
         <div className="space-y-3 lg:col-span-5">
           {loading && queue.length === 0 ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6 text-center text-sm text-[#44474E]">
+            <div className="rounded-3xl bg-[#FFFFFF] p-6 text-center text-sm text-[#3E4C5E]">
               Loading prioritized lab requests...
             </div>
           ) : queue.length === 0 ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-8 text-center">
+            <div className="rounded-3xl bg-[#FFFFFF] p-8 text-center">
               <CheckCircle2 className="mx-auto h-8 w-8 text-[#1B7F4C]" />
-              <p className="mt-2 text-sm font-bold text-[#000000]">
+              <p className="mt-2 text-sm font-bold text-[#0B131E]">
                 Lab Queue is Empty
               </p>
-              <p className="mt-1 text-xs text-[#44474E]">
+              <p className="mt-1 text-xs text-[#3E4C5E]">
                 Request lab verification from the <strong>Operator</strong> tab
                 or trigger a contamination scenario above.
               </p>
@@ -275,10 +275,10 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   key={req.requestId}
                   type="button"
                   onClick={() => setSelectedId(req.requestId)}
-                  className={`w-full rounded-3xl border p-4 text-left transition-all cursor-pointer ${
+                  className={`w-full rounded-3xl p-4 text-left transition-all cursor-pointer ${
                     isSelected
-                      ? "border-[#605A7D] bg-[#FFFFFF] ring-2 ring-[#E6DEFF]"
-                      : "border-[#DFE3E7] bg-[#FFFFFF] hover:border-[#605A7D]/50"
+                      ? "bg-[#FFFFFF]"
+                      : "bg-[#FFFFFF]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -294,7 +294,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-1.5 truncate text-sm font-bold text-[#000000]">
+                      <h3 className="mt-1.5 truncate text-sm font-bold text-[#0B131E]">
                         {req.stationName}
                       </h3>
                     </div>
@@ -317,7 +317,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                     ))}
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between text-[11px] text-[#44474E] tabular-telemetry">
+                  <div className="mt-3 flex items-center justify-between text-[11px] text-[#3E4C5E] tabular-telemetry">
                     <span>Status: {formatLabel(req.status)}</span>
                     <span>Flagged {formatRelativeTime(req.flaggedAt)}</span>
                   </div>
@@ -332,35 +332,35 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
           {selectedRequest ? (
             <form
               onSubmit={(e) => void handleSubmitOutcome(e)}
-              className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6"
+              className="rounded-3xl bg-[#FFFFFF] p-6"
             >
-              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#DFE3E7] pb-4">
+              <div className="flex flex-wrap items-start justify-between gap-2 pb-4">
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#605A7D]">
                     Record Formal BIS IS 10500 Verdict
                   </p>
-                  <h2 className="mt-1 text-lg font-bold text-[#000000]">
+                  <h2 className="mt-1 text-lg font-bold text-[#0B131E]">
                     {selectedRequest.stationName}
                   </h2>
                 </div>
-                <span className="rounded-full bg-[#F0F4F7] px-3 py-1 text-xs font-semibold text-[#44474E]">
+                <span className="rounded-full bg-[#EEF2F6] px-3 py-1 text-xs font-semibold text-[#3E4C5E]">
                   {formatLabel(selectedRequest.status)}
                 </span>
               </div>
 
               {/* Verdict Segmented Toggle */}
               <div className="mt-5">
-                <label className="mb-2 block text-xs font-bold text-[#44474E]">
+                <label className="mb-2 block text-xs font-bold text-[#3E4C5E]">
                   Confirmatory Lab Verdict
                 </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setVerdict("LAB_CONFIRMED")}
-                    className={`flex items-center justify-center gap-2 rounded-2xl border p-3.5 text-xs font-bold transition-colors cursor-pointer ${
+                    className={`flex items-center justify-center gap-2 rounded-2xl p-3.5 text-xs font-bold transition-colors cursor-pointer ${
                       verdict === "LAB_CONFIRMED"
-                        ? "border-[#BA1A1A] bg-[#FFDAD6] text-[#410002]"
-                        : "border-[#DFE3E7] bg-[#F0F4F7] text-[#44474E]"
+                        ? "bg-[#FFDAD6] text-[#410002]"
+                        : "bg-[#EEF2F6] text-[#3E4C5E]"
                     }`}
                   >
                     <ShieldAlert className="h-4 w-4" />
@@ -369,10 +369,10 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   <button
                     type="button"
                     onClick={() => setVerdict("FALSE_ALARM")}
-                    className={`flex items-center justify-center gap-2 rounded-2xl border p-3.5 text-xs font-bold transition-colors cursor-pointer ${
+                    className={`flex items-center justify-center gap-2 rounded-2xl p-3.5 text-xs font-bold transition-colors cursor-pointer ${
                       verdict === "FALSE_ALARM"
-                        ? "border-[#1B7F4C] bg-[#D8F3E5] text-[#0D4A2B]"
-                        : "border-[#DFE3E7] bg-[#F0F4F7] text-[#44474E]"
+                        ? "bg-[#D8F3E5] text-[#0D4A2B]"
+                        : "bg-[#EEF2F6] text-[#3E4C5E]"
                     }`}
                   >
                     <CheckCircle2 className="h-4 w-4" />
@@ -383,7 +383,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
 
               {/* Lab Reference Number */}
               <div className="mt-4">
-                <label className="mb-1.5 block text-xs font-bold text-[#44474E]">
+                <label className="mb-1.5 block text-xs font-bold text-[#3E4C5E]">
                   Lab Reference / Report Number
                 </label>
                 <input
@@ -391,14 +391,14 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   required
                   value={labReferenceNumber}
                   onChange={(e) => setLabReferenceNumber(e.target.value)}
-                  className="w-full rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-4 py-2 text-sm font-medium text-[#000000] tabular-telemetry outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
+                  className="w-full rounded-full bg-[#EEF2F6] px-4 py-2 text-sm font-medium text-[#0B131E] tabular-telemetry outline-none focus:bg-[#FFFFFF]"
                 />
               </div>
 
               {/* BIS Parameter Results Table */}
               <div className="mt-5">
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="text-xs font-bold text-[#44474E]">
+                  <label className="text-xs font-bold text-[#3E4C5E]">
                     BIS IS 10500 Parameter Measurements
                   </label>
                   <button
@@ -415,7 +415,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   {paramRows.map((row, idx) => (
                     <div
                       key={idx}
-                      className="grid grid-cols-12 items-center gap-2 rounded-2xl bg-[#F0F4F7] p-2.5"
+                      className="grid grid-cols-12 items-center gap-2 rounded-2xl bg-[#EEF2F6] p-2.5"
                     >
                       <input
                         type="text"
@@ -424,7 +424,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                         onChange={(e) =>
                           updateRow(idx, "parameterName", e.target.value)
                         }
-                        className="col-span-4 rounded-xl border border-[#DFE3E7] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#000000] outline-none focus:border-[#006689]"
+                        className="col-span-4 rounded-xl bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#0B131E] outline-none"
                       />
                       <input
                         type="number"
@@ -434,14 +434,14 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                         onChange={(e) =>
                           updateRow(idx, "measuredValue", e.target.value)
                         }
-                        className="col-span-2 rounded-xl border border-[#DFE3E7] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#000000] tabular-telemetry outline-none focus:border-[#006689]"
+                        className="col-span-2 rounded-xl bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#0B131E] tabular-telemetry outline-none"
                       />
                       <input
                         type="text"
                         placeholder="Unit"
                         value={row.unit}
                         onChange={(e) => updateRow(idx, "unit", e.target.value)}
-                        className="col-span-2 rounded-xl border border-[#DFE3E7] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#000000] outline-none focus:border-[#006689]"
+                        className="col-span-2 rounded-xl bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#0B131E] outline-none"
                       />
                       <input
                         type="number"
@@ -451,7 +451,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                         onChange={(e) =>
                           updateRow(idx, "bisAcceptableLimit", e.target.value)
                         }
-                        className="col-span-2 rounded-xl border border-[#DFE3E7] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#000000] tabular-telemetry outline-none focus:border-[#006689]"
+                        className="col-span-2 rounded-xl bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#0B131E] tabular-telemetry outline-none"
                       />
                       <div className="col-span-2 flex items-center justify-end gap-1">
                         <input
@@ -466,13 +466,13 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                               e.target.value,
                             )
                           }
-                          className="w-full rounded-xl border border-[#DFE3E7] bg-[#FFFFFF] px-2 py-1.5 text-xs text-[#000000] tabular-telemetry outline-none focus:border-[#006689]"
+                          className="w-full rounded-xl bg-[#FFFFFF] px-2 py-1.5 text-xs text-[#0B131E] tabular-telemetry outline-none"
                         />
                         {paramRows.length > 1 && (
                           <button
                             type="button"
                             onClick={() => removeRow(idx)}
-                            className="rounded-full p-1 text-[#44474E] hover:bg-[#FFDAD6] hover:text-[#410002] cursor-pointer"
+                            className="rounded-full p-1 text-[#3E4C5E] hover:bg-[#FFDAD6] hover:text-[#410002] cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -485,7 +485,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
 
               {/* Chemist Notes */}
               <div className="mt-4">
-                <label className="mb-1.5 block text-xs font-bold text-[#44474E]">
+                <label className="mb-1.5 block text-xs font-bold text-[#3E4C5E]">
                   Confirmatory Chemist Summary Notes
                 </label>
                 <textarea
@@ -493,7 +493,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   value={summaryNotes}
                   onChange={(e) => setSummaryNotes(e.target.value)}
                   placeholder="Enter sample condition, BIS IS 10500 testing methodology, and verification observations..."
-                  className="w-full rounded-2xl border border-[#DFE3E7] bg-[#F0F4F7] px-4 py-2.5 text-xs text-[#000000] outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
+                  className="w-full rounded-2xl bg-[#EEF2F6] px-4 py-2.5 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
                 />
               </div>
 
@@ -513,7 +513,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
               </div>
             </form>
           ) : (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-8 text-center text-sm text-[#44474E]">
+            <div className="rounded-3xl bg-[#FFFFFF] p-8 text-center text-sm text-[#3E4C5E]">
               Select a queued verification request to record BIS IS 10500 lab
               results.
             </div>

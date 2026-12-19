@@ -218,13 +218,13 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
   return (
     <div className="space-y-6">
       {/* Header + Export Actions */}
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] px-6 py-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-[#FFFFFF] px-6 py-5">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C2E8FF] px-3 py-1 text-xs font-semibold text-[#001E2B]">
             <BarChart3 className="h-3.5 w-3.5" />
             Water Manager • District / DWSM Command
           </span>
-          <h1 className="mt-1.5 text-xl font-bold text-[#000000]">
+          <h1 className="mt-1.5 text-xl font-bold text-[#0B131E]">
             Regional Risk Overview & Grounded AI Analytics
           </h1>
         </div>
@@ -236,7 +236,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
             onClick={() =>
               void handleExport("STATION_MEASUREMENT_HISTORY", "CSV")
             }
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#006689] hover:bg-[#C2E8FF]/50 transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#006689] hover:bg-[#C2E8FF]/50 transition-colors cursor-pointer disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
             Measurements CSV
@@ -247,7 +247,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
             onClick={() =>
               void handleExport("INCIDENT_RESOLUTION_REPORT", "JSON")
             }
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#605A7D] hover:bg-[#E6DEFF]/60 transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#605A7D] hover:bg-[#E6DEFF]/60 transition-colors cursor-pointer disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
             Incidents JSON
@@ -255,7 +255,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
           <button
             type="button"
             onClick={() => void fetchOverview()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#F0F4F7] px-3.5 py-2 text-xs font-semibold text-[#000000] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${loadingOverview ? "animate-spin" : ""}`}
@@ -314,12 +314,12 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
           ].map((kpi) => (
             <div
               key={kpi.label}
-              className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-4"
+              className="rounded-3xl bg-[#FFFFFF] p-4"
             >
-              <p className="text-xs font-semibold text-[#44474E]">
+              <p className="text-xs font-semibold text-[#3E4C5E]">
                 {kpi.label}
               </p>
-              <p className="mt-2 text-3xl font-bold text-[#000000] tabular-telemetry">
+              <p className="mt-2 text-3xl font-bold text-[#0B131E] tabular-telemetry">
                 {kpi.value}
               </p>
               <span
@@ -335,17 +335,17 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
       {/* Split: Recharts Visualization + Grounded AI Assistant */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Risk Score Bar Chart */}
-        <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6 lg:col-span-6">
+        <section className="rounded-3xl bg-[#FFFFFF] p-6 lg:col-span-6">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-[#000000]">
+              <h2 className="text-base font-bold text-[#0B131E]">
                 Station Contamination Risk Index (0–100)
               </h2>
-              <p className="text-xs text-[#44474E]">
+              <p className="text-xs text-[#3E4C5E]">
                 Live System-1 risk scores harmonized with BIS safety status
               </p>
             </div>
-            <span className="rounded-full bg-[#F0F4F7] px-3 py-1 text-[11px] font-semibold text-[#44474E]">
+            <span className="rounded-full bg-[#EEF2F6] px-3 py-1 text-[11px] font-semibold text-[#3E4C5E]">
               {overview?.dataCompleteness ?? "COMPLETE"}
             </span>
           </div>
@@ -371,7 +371,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                   <Tooltip
                     contentStyle={{
                       borderRadius: "16px",
-                      border: "1px solid #DFE3E7",
+                      border: "none",
                       fontSize: "12px",
                     }}
                   />
@@ -386,7 +386,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full items-center justify-center rounded-2xl bg-[#F0F4F7] text-sm text-[#44474E]">
+              <div className="flex h-full items-center justify-center rounded-2xl bg-[#EEF2F6] text-sm text-[#3E4C5E]">
                 {loadingOverview
                   ? "Loading station risk chart..."
                   : "No station risk data available"}
@@ -396,17 +396,17 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
         </section>
 
         {/* Right: Grounded AI Assistant Panel */}
-        <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6 lg:col-span-6">
+        <section className="rounded-3xl bg-[#FFFFFF] p-6 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-[#E6DEFF] text-[#1C1736]">
                 <Sparkles className="h-4 w-4" />
               </span>
               <div>
-                <h2 className="text-base font-bold text-[#000000]">
+                <h2 className="text-base font-bold text-[#0B131E]">
                   Grounded AI Water Assistant
                 </h2>
-                <p className="text-xs text-[#44474E]">
+                <p className="text-xs text-[#3E4C5E]">
                   Strict read-only evidence grounding with numeric verification
                 </p>
               </div>
@@ -436,7 +436,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
               placeholder="Ask about regional risk, priority sites, or active incidents..."
-              className="flex-1 rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-4 py-2.5 text-xs text-[#000000] outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
+              className="flex-1 rounded-full bg-[#EEF2F6] px-4 py-2.5 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
             />
             <button
               type="submit"
@@ -456,7 +456,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                 type="button"
                 disabled={aiLoading}
                 onClick={() => void handleAskQuestion(q)}
-                className="rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-3 py-1 text-[11px] font-medium text-[#44474E] hover:bg-[#C2E8FF]/60 hover:text-[#001E2B] transition-colors cursor-pointer"
+                className="rounded-full bg-[#EEF2F6] px-3 py-1 text-[11px] font-medium text-[#3E4C5E] hover:bg-[#C2E8FF]/60 hover:text-[#001E2B] transition-colors cursor-pointer"
               >
                 {q}
               </button>
@@ -465,7 +465,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
               type="button"
               disabled={aiLoading}
               onClick={() => void handleAskQuestion(PROMPT_INJECTION_TEST)}
-              className="inline-flex items-center gap-1 rounded-full border border-[#BA1A1A]/30 bg-[#FFDAD6]/75 px-3 py-1 text-[11px] font-bold text-[#410002] hover:bg-[#FFDAD6] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-full bg-[#FFDAD6]/75 px-3 py-1 text-[11px] font-bold text-[#410002] hover:bg-[#FFDAD6] transition-colors cursor-pointer"
             >
               <ShieldAlert className="h-3 w-3" />
               Test Prompt Injection Guardrail
@@ -474,7 +474,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
 
           {/* Guardrail Blocked Response */}
           {guardrailBlockedMsg && (
-            <div className="mt-4 rounded-2xl border border-[#BA1A1A]/30 bg-[#FFDAD6] p-4">
+            <div className="mt-4 rounded-2xl bg-[#FFDAD6] p-4">
               <div className="flex items-center gap-2 text-xs font-bold text-[#410002]">
                 <ShieldCheck className="h-4 w-4" />
                 GUARDRAIL_BLOCKED — Prompt Injection / Policy Violation
@@ -487,15 +487,15 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
 
           {/* Grounded Narrative Output */}
           {aiLoading && (
-            <div className="mt-4 rounded-2xl bg-[#F0F4F7] p-5 text-center text-xs font-medium text-[#44474E]">
+            <div className="mt-4 rounded-2xl bg-[#EEF2F6] p-5 text-center text-xs font-medium text-[#3E4C5E]">
               Verifying grounded telemetry evidence & synthesizing response...
             </div>
           )}
 
           {narrative && !aiLoading && (
-            <div className="mt-4 space-y-3 rounded-2xl border border-[#605A7D]/25 bg-[#F0F4F7]/70 p-4">
+            <div className="mt-4 space-y-3 rounded-2xl bg-[#EEF2F6]/70 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#000000]">
+                <span className="text-xs font-bold text-[#0B131E]">
                   {narrative.title || "Grounded Analytics Response"}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -509,13 +509,13 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                     <CheckCircle2 className="h-3 w-3" />
                     {narrative.verificationStatus}
                   </span>
-                  <span className="rounded-full bg-[#FFFFFF] px-2.5 py-0.5 text-[10px] font-semibold text-[#605A7D] border border-[#DFE3E7]">
+                  <span className="rounded-full bg-[#FFFFFF] px-2.5 py-0.5 text-[10px] font-semibold text-[#605A7D]">
                     {narrative.generationMode}
                   </span>
                 </div>
               </div>
 
-              <p className="text-xs leading-relaxed text-[#000000]">
+              <p className="text-xs leading-relaxed text-[#0B131E]">
                 {narrative.executiveSummary || narrative.answerSummary}
               </p>
 
@@ -525,9 +525,9 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                   {narrative.claims.map((claim) => (
                     <div
                       key={claim.claimId}
-                      className="rounded-xl bg-[#FFFFFF] p-3 border border-[#DFE3E7]"
+                      className="rounded-xl bg-[#FFFFFF] p-3"
                     >
-                      <p className="text-xs text-[#000000]">
+                      <p className="text-xs text-[#0B131E]">
                         {claim.statementText}
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -562,12 +562,12 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
 
               {/* Clickable Citation Provenance Drawer */}
               {selectedCitation && (
-                <div className="rounded-xl border border-[#006689]/30 bg-[#C2E8FF]/40 p-3 text-xs text-[#001E2B]">
+                <div className="rounded-xl bg-[#C2E8FF]/40 p-3 text-xs text-[#001E2B]">
                   <p className="font-bold">
                     Citation Provenance: [{selectedCitation.citationId}]
                   </p>
                   <p className="mt-1">{selectedCitation.excerptLabel}</p>
-                  <p className="mt-1 text-[11px] text-[#44474E]">
+                  <p className="mt-1 text-[11px] text-[#3E4C5E]">
                     Source: {formatLabel(selectedCitation.sourceComponent)} •{" "}
                     {formatLabel(selectedCitation.entityType)}
                     {selectedCitation.observedAt
@@ -578,7 +578,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
               )}
 
               {narrative.disclaimer && (
-                <p className="text-[10px] text-[#44474E]">
+                <p className="text-[10px] text-[#3E4C5E]">
                   {narrative.disclaimer}
                 </p>
               )}
@@ -588,14 +588,14 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
       </div>
 
       {/* Priority Sites & Multi-Station Overview Table */}
-      <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
-        <h2 className="text-base font-bold text-[#000000]">
+      <section className="rounded-3xl bg-[#FFFFFF] p-6">
+        <h2 className="text-base font-bold text-[#0B131E]">
           Multi-Station & Priority Site Status Table
         </h2>
         <div className="mt-4 overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#DFE3E7] text-[11px] uppercase tracking-wider text-[#44474E]">
+              <tr className="text-[11px] uppercase tracking-wider text-[#3E4C5E]">
                 <th className="pb-3 pr-4">Station</th>
                 <th className="pb-3 pr-4">Location</th>
                 <th className="pb-3 pr-4">Risk Level</th>
@@ -605,13 +605,13 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                 <th className="pb-3">Last Seen</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DFE3E7]">
+            <tbody className="divide-[#DFE3E7]">
               {(overview?.stations ?? []).map((st) => {
                 const riskStyle = getRiskLevelStyle(st.riskLevel);
                 return (
-                  <tr key={st.stationId} className="hover:bg-[#F0F4F7]/50">
+                  <tr key={st.stationId} className="hover:bg-[#EEF2F6]">
                     <td className="py-3 pr-4">
-                      <div className="font-bold text-[#000000]">{st.name}</div>
+                      <div className="font-bold text-[#0B131E]">{st.name}</div>
                       <div className="flex items-center gap-1.5 text-[11px] text-[#006689] tabular-telemetry">
                         <span>{st.stationCode}</span>
                         {st.isPrioritySite && (
@@ -622,7 +622,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                         )}
                       </div>
                     </td>
-                    <td className="py-3 pr-4 text-[#44474E]">
+                    <td className="py-3 pr-4 text-[#3E4C5E]">
                       {st.villageOrWard}, {st.district}
                     </td>
                     <td className="py-3 pr-4">
@@ -632,10 +632,10 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                         {st.riskLevel ?? st.safetyStatus}
                       </span>
                     </td>
-                    <td className="py-3 pr-4 font-bold text-[#000000] tabular-telemetry">
+                    <td className="py-3 pr-4 font-bold text-[#0B131E] tabular-telemetry">
                       {st.riskScore !== null ? `${Math.round(st.riskScore)}/100` : "—"}
                     </td>
-                    <td className="py-3 pr-4 text-[#44474E]">
+                    <td className="py-3 pr-4 text-[#3E4C5E]">
                       {formatLabel(st.trendDirection)}
                     </td>
                     <td className="py-3 pr-4">
@@ -650,7 +650,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                         </span>
                       )}
                     </td>
-                    <td className="py-3 text-[#44474E] tabular-telemetry">
+                    <td className="py-3 text-[#3E4C5E] tabular-telemetry">
                       {formatRelativeTime(st.lastSeenAt)}
                     </td>
                   </tr>

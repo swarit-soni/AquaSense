@@ -10,15 +10,25 @@ import {
   MapPin,
   School,
   Search,
-  ShieldCheck,
   Sparkles,
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
 import {
+  buildLocalizedOverviewGuidance,
+  buildLocalizedStationSummary,
+  formatRelativeTimeLocalized,
+  hasDevanagari,
+  translateConfidence,
+  translateParameter,
+  translatePrioritySite,
+  translateSourceType,
+  translateTrend,
+  translateVerificationBadge,
+  type UiLanguage,
+} from "./i18n";
+import {
   apiFetch,
-  formatLabel,
-  formatRelativeTime,
   getSafetyBannerStyle,
   triggerFileDownload,
   type PublicParameterReadingDto,
@@ -29,50 +39,49 @@ import {
 
 interface PublicPortalViewProps {
   refreshTick: number;
+  language: UiLanguage;
+  onLanguageChange: (lang: UiLanguage) => void;
 }
-
-const PARAMETER_LABELS: Record<string, string> = {
-  PH: "pH Level",
-  TURBIDITY: "Turbidity",
-  DISSOLVED_OXYGEN: "Dissolved Oxygen",
-  TEMPERATURE: "Temperature",
-  TDS: "Total Dissolved Solids",
-  RESIDUAL_CHLORINE: "Residual Chlorine",
-  CONDUCTIVITY: "Conductivity",
-};
 
 function ParameterGaugeCard({
   reading,
+  language,
 }: {
   reading: PublicParameterReadingDto;
+  language: UiLanguage;
 }) {
+  const isHi = language === "HI";
   const complianceStyles: Record<
     string,
-    { bg: string; fg: string; bar: string; label: string }
+    { bg: string; fg: string; bar: string; labelEn: string; labelHi: string }
   > = {
     WITHIN_ACCEPTABLE: {
-      bg: "bg-[#D8F3E5]",
-      fg: "text-[#0D4A2B]",
-      bar: "bg-[#1B7F4C]",
-      label: "BIS Acceptable",
+      bg: "bg-[#D1F0DF]",
+      fg: "text-[#093B21]",
+      bar: "bg-[#147041]",
+      labelEn: "BIS Acceptable",
+      labelHi: "BIS स्वीकार्य",
     },
     WITHIN_PERMISSIBLE: {
-      bg: "bg-[#FEF3C7]",
-      fg: "text-[#78350F]",
-      bar: "bg-[#B45309]",
-      label: "Permissible",
+      bg: "bg-[#FCECC2]",
+      fg: "text-[#662D0A]",
+      bar: "bg-[#A64D08]",
+      labelEn: "Permissible",
+      labelHi: "अनुमेय सीमा में",
     },
     EXCEEDS_PERMISSIBLE: {
-      bg: "bg-[#FFDAD6]",
+      bg: "bg-[#FDD2CE]",
       fg: "text-[#410002]",
-      bar: "bg-[#BA1A1A]",
-      label: "Exceeds BIS",
+      bar: "bg-[#B31919]",
+      labelEn: "Exceeds BIS",
+      labelHi: "BIS सीमा से अधिक",
     },
     NO_BIS_LIMIT: {
-      bg: "bg-[#F0F4F7]",
-      fg: "text-[#44474E]",
-      bar: "bg-[#006689]",
-      label: "Monitored",
+      bg: "bg-[#DCE3EC]",
+      fg: "text-[#263445]",
+      bar: "bg-[#005C7A]",
+      labelEn: "Monitored",
+      labelHi: "निगरानी में",
     },
   };
 
@@ -84,7 +93,7 @@ function ParameterGaugeCard({
     reading.bisPermissibleMax ??
     reading.bisAcceptableMax ??
     (reading.parameterCode === "PH" ? 14 : Math.max(reading.value * 1.5, 10));
-  const minRef = reading.parameterCode === "PH" ? 0 : 0;
+  const minRef = 0;
   const pct = Math.min(
     100,
     Math.max(4, ((reading.value - minRef) / Math.max(0.01, maxRef - minRef)) * 100),
@@ -92,28 +101,37 @@ function ParameterGaugeCard({
 
   const bisRangeText =
     reading.bisAcceptableMin !== null && reading.bisAcceptableMax !== null
-      ? `BIS: ${reading.bisAcceptableMin}–${reading.bisAcceptableMax} ${reading.unit}`
+      ? isHi
+        ? `BIS मानक: ${reading.bisAcceptableMin}–${reading.bisAcceptableMax} ${reading.unit}`
+        : `BIS: ${reading.bisAcceptableMin}–${reading.bisAcceptableMax} ${reading.unit}`
       : reading.bisAcceptableMax !== null
-        ? `BIS Max: ${reading.bisAcceptableMax} ${reading.unit}${
-            reading.bisPermissibleMax !== null
-              ? ` (Permissible: ${reading.bisPermissibleMax})`
-              : ""
-          }`
-        : "Reference telemetry";
+        ? isHi
+          ? `BIS अधिकतम: ${reading.bisAcceptableMax} ${reading.unit}${
+              reading.bisPermissibleMax !== null
+                ? ` (अनुमेय: ${reading.bisPermissibleMax})`
+                : ""
+            }`
+          : `BIS Max: ${reading.bisAcceptableMax} ${reading.unit}${
+              reading.bisPermissibleMax !== null
+                ? ` (Permissible: ${reading.bisPermissibleMax})`
+                : ""
+            }`
+        : isHi
+          ? "संदर्भ टेलीमेट्री"
+          : "Reference telemetry";
 
   return (
-    <div className="rounded-2xl border border-[#DFE3E7] bg-[#F0F4F7]/65 p-4">
+    <div className="rounded-2xl bg-[#EEF2F6] p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold text-[#44474E]">
-            {PARAMETER_LABELS[reading.parameterCode] ??
-              formatLabel(reading.parameterCode)}
+          <p className="text-xs font-semibold text-[#3E4C5E]">
+            {translateParameter(reading.parameterCode, language)}
           </p>
-          <p className="mt-1 text-2xl font-bold text-[#000000] tabular-telemetry">
+          <p className="mt-1 text-2xl font-bold text-[#0B131E] tabular-telemetry">
             {Number(reading.value).toFixed(
               reading.parameterCode === "TDS" ? 0 : 2,
             )}{" "}
-            <span className="text-xs font-medium text-[#44474E]">
+            <span className="text-xs font-medium text-[#3E4C5E]">
               {reading.unit}
             </span>
           </p>
@@ -121,28 +139,32 @@ function ParameterGaugeCard({
         <span
           className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${style.bg} ${style.fg}`}
         >
-          {style.label}
+          {isHi ? style.labelHi : style.labelEn}
         </span>
       </div>
 
-      {/* M3 Tonal Progress Bar */}
-      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#C2E8FF]/60">
+      {/* High-Contrast Tonal Progress Bar */}
+      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#DCE6F0]">
         <div
           className={`h-full rounded-full transition-all ${style.bar}`}
           style={{ width: `${pct}%` }}
         />
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-[11px] text-[#44474E] tabular-telemetry">
+      <div className="mt-2 flex items-center justify-between text-[11px] text-[#3E4C5E] tabular-telemetry">
         <span>{bisRangeText}</span>
-        <span>{formatRelativeTime(reading.recordedAt)}</span>
+        <span>{formatRelativeTimeLocalized(reading.recordedAt, language)}</span>
       </div>
     </div>
   );
 }
 
-export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
-  const [language, setLanguage] = useState<"EN" | "HI">("EN");
+export function PublicPortalView({
+  refreshTick,
+  language,
+  onLanguageChange,
+}: PublicPortalViewProps) {
+  const isHi = language === "HI";
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityOnly, setPriorityOnly] = useState(false);
 
@@ -201,12 +223,14 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to load public water safety data",
+          : isHi
+            ? "सार्वजनिक जल सुरक्षा डेटा लोड करने में असमर्थ"
+            : "Unable to load public water safety data",
       );
     } finally {
       setLoadingList(false);
     }
-  }, [language, searchQuery]);
+  }, [language, searchQuery, isHi]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -269,7 +293,11 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
       triggerFileDownload(content, fileName, format);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to download public dataset",
+        err instanceof Error
+          ? err.message
+          : isHi
+            ? "सार्वजनिक डेटासेट डाउनलोड करने में विफल"
+            : "Failed to download public dataset",
       );
     } finally {
       setDownloadingKey(null);
@@ -283,22 +311,16 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
   return (
     <div className="space-y-6">
       {/* Hero Banner & Search Controls */}
-      <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
+      <section className="rounded-3xl bg-[#FFFFFF] p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C2E8FF] px-3 py-1 text-xs font-semibold text-[#001E2B]">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              {language === "HI"
-                ? "लॉगिन-मुक्त नागरिक जल सुरक्षा पोर्टल"
-                : "Login-Free Public Water Safety Portal"}
-            </div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#000000]">
-              {language === "HI"
+            <h1 className="text-2xl font-bold tracking-tight text-[#0B131E]">
+              {isHi
                 ? "पेयजल गुणवत्ता और प्रारंभिक चेतावनी"
                 : "Live Drinking Water Quality & Early Warning"}
             </h1>
-            <p className="mt-1 text-sm text-[#44474E]">
-              {language === "HI"
+            <p className="mt-1 text-sm text-[#3E4C5E]">
+              {isHi
                 ? "सत्यापित सेंसर रीडिंग, BIS IS 10500 मानक और एआई-पूर्वानुमानित बनाम प्रयोगशाला-पुष्ट स्थिति।"
                 : "Validated WQMS readings benchmarked against BIS IS 10500 limits with transparent AI-Predicted vs. Lab-Confirmed status."}
             </p>
@@ -306,16 +328,16 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
 
           {/* Language Pill Toggle (EN / HI) */}
           <div className="flex items-center gap-2 self-start lg:self-center">
-            <div className="inline-flex rounded-full border border-[#DFE3E7] bg-[#F0F4F7] p-1">
+            <div className="inline-flex rounded-full bg-[#E3EAF1] p-1">
               {(["EN", "HI"] as const).map((lang) => (
                 <button
                   key={lang}
                   type="button"
-                  onClick={() => setLanguage(lang)}
+                  onClick={() => onLanguageChange(lang)}
                   className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     language === lang
-                      ? "bg-[#006689] text-[#FFFFFF]"
-                      : "text-[#44474E] hover:text-[#000000]"
+                      ? "bg-[#005C7A] text-[#FFFFFF]"
+                      : "text-[#3E4C5E] hover:text-[#0B131E]"
                   }`}
                 >
                   {lang === "EN" ? "English" : "हिन्दी (HI)"}
@@ -326,33 +348,33 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
         </div>
 
         {/* Search + Filter Bar */}
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-2.5">
           <div className="relative min-w-[240px] flex-1">
-            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#44474E]" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3E4C5E]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={
-                language === "HI"
+                isHi
                   ? "स्टेशन, जिला या गाँव खोजें..."
                   : "Search by station name, district, village, or code..."
               }
-              className="w-full rounded-full border border-[#DFE3E7] bg-[#F0F4F7] py-2.5 pl-11 pr-4 text-sm text-[#000000] placeholder:text-[#44474E] outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
+              className="w-full rounded-full bg-[#EEF2F6] py-2.5 pl-11 pr-4 text-sm text-[#0B131E] placeholder:text-[#3E4C5E] outline-none focus:bg-[#E3EAF1]"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setPriorityOnly((p) => !p)}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
               priorityOnly
-                ? "border-[#006689] bg-[#C2E8FF] text-[#001E2B]"
-                : "border-[#DFE3E7] bg-[#FFFFFF] text-[#44474E] hover:bg-[#F0F4F7]"
+                ? "bg-[#CFEAFC] text-[#001E2B]"
+                : "bg-[#EEF2F6] text-[#3E4C5E] hover:bg-[#E3EAF1] hover:text-[#0B131E]"
             }`}
           >
             <School className="h-3.5 w-3.5" />
-            {language === "HI"
+            {isHi
               ? "प्राथमिकता स्थल (स्कूल/आंगनवाड़ी)"
               : "Schools & Priority Sites"}
           </button>
@@ -365,10 +387,10 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
               onClick={() =>
                 void handleDownload("VALIDATED_MEASUREMENTS", "CSV")
               }
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#006689] hover:bg-[#C2E8FF]/50 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs font-semibold text-[#005C7A] hover:bg-[#CFEAFC] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              Readings CSV
+              {isHi ? "रीडिंग्स CSV" : "Readings CSV"}
             </button>
             <button
               type="button"
@@ -376,25 +398,25 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
               onClick={() =>
                 void handleDownload("VALIDATED_MEASUREMENTS", "JSON")
               }
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#006689] hover:bg-[#C2E8FF]/50 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs font-semibold text-[#005C7A] hover:bg-[#CFEAFC] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              Readings JSON
+              {isHi ? "रीडिंग्स JSON" : "Readings JSON"}
             </button>
             <button
               type="button"
               disabled={downloadingKey !== null}
               onClick={() => void handleDownload("RESOLVED_ADVISORIES", "CSV")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#605A7D] hover:bg-[#E6DEFF]/60 transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs font-semibold text-[#534D70] hover:bg-[#E3DCFA] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              Advisories CSV
+              {isHi ? "सलाह CSV" : "Advisories CSV"}
             </button>
           </div>
         </div>
 
         {error && (
-          <p className="mt-4 rounded-2xl bg-[#FFDAD6] px-4 py-2.5 text-xs font-semibold text-[#410002]">
+          <p className="mt-4 rounded-2xl bg-[#FDD2CE] px-4 py-2.5 text-xs font-semibold text-[#410002]">
             {error}
           </p>
         )}
@@ -405,56 +427,64 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
         {/* Station Safety Cards */}
         <div className="space-y-3 lg:col-span-5">
           <div className="flex items-center justify-between px-1">
-            <h2 className="text-sm font-bold text-[#000000]">
-              {language === "HI" ? "निगरानी स्टेशन" : "Monitored Water Stations"}{" "}
-              <span className="text-[#44474E] tabular-telemetry">
+            <h2 className="text-sm font-bold text-[#0B131E]">
+              {isHi ? "निगरानी स्टेशन" : "Monitored Water Stations"}{" "}
+              <span className="text-[#3E4C5E] tabular-telemetry">
                 ({visibleStations.length})
               </span>
             </h2>
             {loadingList && (
-              <span className="text-xs text-[#44474E]">Refreshing...</span>
+              <span className="text-xs text-[#3E4C5E]">
+                {isHi ? "रीफ़्रेश हो रहा है..." : "Refreshing..."}
+              </span>
             )}
           </div>
 
           {visibleStations.length === 0 && !loadingList ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-8 text-center text-sm text-[#44474E]">
-              No monitoring stations match your filter.
+            <div className="rounded-3xl bg-[#FFFFFF] p-8 text-center text-sm text-[#3E4C5E]">
+              {isHi
+                ? "आपके फ़िल्टर से कोई निगरानी स्टेशन मेल नहीं खाता।"
+                : "No monitoring stations match your filter."}
             </div>
           ) : (
             visibleStations.map((station) => {
               const banner = getSafetyBannerStyle(station.safetyBanner);
               const isSelected = station.stationId === selectedStationId;
+              const summaryText = buildLocalizedStationSummary(station, language);
               return (
                 <button
                   key={station.stationId}
                   type="button"
                   onClick={() => setSelectedStationId(station.stationId)}
-                  className={`w-full rounded-3xl border p-4 text-left transition-all cursor-pointer ${
+                  className={`w-full rounded-3xl p-4 text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? "border-[#006689] bg-[#FFFFFF] ring-2 ring-[#C2E8FF]"
-                      : "border-[#DFE3E7] bg-[#FFFFFF] hover:border-[#006689]/50"
+                      ? "bg-[#DCEEFB]"
+                      : "bg-[#FFFFFF] hover:bg-[#F6F9FC]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs font-bold text-[#006689] tabular-telemetry">
+                        <span className="text-xs font-bold text-[#005C7A] tabular-telemetry">
                           {station.stationCode}
                         </span>
                         {station.isPrioritySite && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E6DEFF] px-2 py-0.5 text-[10px] font-semibold text-[#1C1736]">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E3DCFA] px-2 py-0.5 text-[10px] font-semibold text-[#1B1633]">
                             <School className="h-3 w-3" />
-                            {formatLabel(station.prioritySiteType)}
+                            {translatePrioritySite(
+                              station.prioritySiteType,
+                              language,
+                            )}
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-1 truncate text-base font-bold text-[#000000]">
+                      <h3 className="mt-1 truncate text-base font-bold text-[#0B131E]">
                         {station.name}
                       </h3>
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-[#44474E]">
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-[#3E4C5E]">
                         <MapPin className="h-3 w-3 shrink-0" />
                         {station.villageOrWard}, {station.district} •{" "}
-                        {formatLabel(station.sourceType)}
+                        {translateSourceType(station.sourceType, language)}
                       </p>
                     </div>
 
@@ -465,50 +495,53 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       <span
                         className={`h-2 w-2 rounded-full ${banner.accent}`}
                       />
-                      {language === "HI" ? banner.labelHi : banner.labelEn}
+                      {isHi ? banner.labelHi : banner.labelEn}
                     </span>
                   </div>
 
                   {/* Verification, Confidence Band & Conditional Time-To-Breach */}
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
                     {station.verificationStatus === "LAB_CONFIRMED" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FFDAD6] px-2.5 py-0.5 text-[11px] font-semibold text-[#410002]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#FDD2CE] px-2.5 py-0.5 text-[11px] font-semibold text-[#410002]">
                         <FlaskConical className="h-3 w-3" />
-                        Lab-Confirmed
+                        {isHi ? "प्रयोगशाला-पुष्ट" : "Lab-Confirmed"}
                       </span>
                     ) : station.verificationStatus === "AI_PREDICTED" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E6DEFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1C1736]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E3DCFA] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B1633]">
                         <Sparkles className="h-3 w-3" />
-                        AI-Predicted
+                        {isHi ? "एआई-पूर्वानुमानित" : "AI-Predicted"}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#D8F3E5] px-2.5 py-0.5 text-[11px] font-semibold text-[#0D4A2B]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#D1F0DF] px-2.5 py-0.5 text-[11px] font-semibold text-[#093B21]">
                         <CheckCircle2 className="h-3 w-3" />
-                        Normal Verified
+                        {isHi ? "सामान्य सत्यापित" : "Normal Verified"}
                       </span>
                     )}
 
                     {station.confidenceBand && (
-                      <span className="rounded-full bg-[#F0F4F7] px-2.5 py-0.5 text-[11px] font-semibold text-[#44474E]">
-                        Confidence: {formatLabel(station.confidenceBand)}
+                      <span className="rounded-full bg-[#E3EAF1] px-2.5 py-0.5 text-[11px] font-semibold text-[#3E4C5E]">
+                        {isHi ? "विश्वसनीयता:" : "Confidence:"}{" "}
+                        {translateConfidence(station.confidenceBand, language)}
                       </span>
                     )}
 
                     {station.predictedTimeToBreachMinutes !== null &&
                       station.predictedTimeToBreachMinutes !== undefined && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFEDD5] px-2.5 py-0.5 text-[11px] font-bold text-[#7C2D12] tabular-telemetry">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FDE2C8] px-2.5 py-0.5 text-[11px] font-bold text-[#6C250D] tabular-telemetry">
                           <Clock className="h-3 w-3" />
-                          Breach in ~{station.predictedTimeToBreachMinutes}m
+                          {isHi
+                            ? `~${station.predictedTimeToBreachMinutes} मिनट में सीमा उल्लंघन`
+                            : `Breach in ~${station.predictedTimeToBreachMinutes}m`}
                           {station.projectedBreachParameter
-                            ? ` (${formatLabel(station.projectedBreachParameter)})`
+                            ? ` (${translateParameter(station.projectedBreachParameter, language)})`
                             : ""}
                         </span>
                       )}
                   </div>
 
-                  {station.localizedSummary && (
-                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#44474E]">
-                      {station.localizedSummary}
+                  {summaryText && (
+                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#3E4C5E]">
+                      {summaryText}
                     </p>
                   )}
                 </button>
@@ -520,27 +553,36 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
         {/* Selected Station Detail + BIS IS 10500 Parameter Gauges */}
         <div className="lg:col-span-7">
           {loadingDetail && !selectedOverview ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-8 text-center text-sm text-[#44474E]">
-              Loading validated station readings...
+            <div className="rounded-3xl bg-[#FFFFFF] p-8 text-center text-sm text-[#3E4C5E]">
+              {isHi
+                ? "सत्यापित स्टेशन रीडिंग लोड हो रही हैं..."
+                : "Loading validated station readings..."}
             </div>
           ) : selectedOverview ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
+            <div className="rounded-3xl bg-[#FFFFFF] p-6">
               {(() => {
                 const banner = getSafetyBannerStyle(
                   selectedOverview.safetyBanner,
+                );
+                const guidanceText = buildLocalizedOverviewGuidance(
+                  selectedOverview,
+                  language,
                 );
                 return (
                   <>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-bold uppercase tracking-wider text-[#006689]">
+                        <p className="text-xs font-bold uppercase tracking-wider text-[#005C7A]">
                           {selectedOverview.stationCode} •{" "}
-                          {formatLabel(selectedOverview.sourceType)}
+                          {translateSourceType(
+                            selectedOverview.sourceType,
+                            language,
+                          )}
                         </p>
-                        <h2 className="mt-1 text-xl font-bold text-[#000000]">
+                        <h2 className="mt-1 text-xl font-bold text-[#0B131E]">
                           {selectedOverview.stationName}
                         </h2>
-                        <p className="text-xs text-[#44474E]">
+                        <p className="text-xs text-[#3E4C5E]">
                           {selectedOverview.villageOrWard},{" "}
                           {selectedOverview.blockOrUlb},{" "}
                           {selectedOverview.district}
@@ -554,40 +596,43 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                           <span
                             className={`h-2 w-2 rounded-full ${banner.accent}`}
                           />
-                          {language === "HI" ? banner.labelHi : banner.labelEn}
+                          {isHi ? banner.labelHi : banner.labelEn}
                         </span>
-                        <span className="text-[11px] font-semibold text-[#44474E]">
-                          {selectedOverview.verificationBadgeLabel}
+                        <span className="text-[11px] font-semibold text-[#3E4C5E]">
+                          {translateVerificationBadge(
+                            selectedOverview.verificationStatus,
+                            language,
+                          )}
                         </span>
                       </div>
                     </div>
 
                     {/* Public Guidance & Risk Prediction Callout */}
-                    {(selectedOverview.publicGuidance ||
-                      selectedOverview.riskPrediction) && (
-                      <div className="mt-4 rounded-2xl border border-[#DFE3E7] bg-[#F0F4F7] p-4">
+                    {(guidanceText || selectedOverview.riskPrediction) && (
+                      <div className="mt-4 rounded-2xl bg-[#EEF2F6] p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#001E2B]">
-                            <AlertTriangle className="h-4 w-4 text-[#006689]" />
-                            {language === "HI"
+                            <AlertTriangle className="h-4 w-4 text-[#005C7A]" />
+                            {isHi
                               ? "नागरिक मार्गदर्शन एवं पूर्वानुमान"
                               : "Citizen Safety Guidance & Forecast"}
                           </span>
                           {selectedOverview.riskPrediction && (
                             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-telemetry">
-                              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFFFF] px-2.5 py-0.5 text-[#000000] border border-[#DFE3E7]">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#FFFFFF] px-2.5 py-0.5 text-[#0B131E]">
                                 {selectedOverview.riskPrediction
                                   .trendDirection === "IMPROVING" ? (
-                                  <TrendingDown className="h-3.5 w-3.5 text-[#1B7F4C]" />
+                                  <TrendingDown className="h-3.5 w-3.5 text-[#147041]" />
                                 ) : (
-                                  <TrendingUp className="h-3.5 w-3.5 text-[#C2410C]" />
+                                  <TrendingUp className="h-3.5 w-3.5 text-[#B83B0A]" />
                                 )}
-                                {formatLabel(
+                                {translateTrend(
                                   selectedOverview.riskPrediction.trendDirection,
+                                  language,
                                 )}
                               </span>
-                              <span className="rounded-full bg-[#C2E8FF] px-2.5 py-0.5 text-[#001E2B]">
-                                Risk Score:{" "}
+                              <span className="rounded-full bg-[#CFEAFC] px-2.5 py-0.5 text-[#001E2B]">
+                                {isHi ? "जोखिम स्कोर:" : "Risk Score:"}{" "}
                                 {Math.round(
                                   selectedOverview.riskPrediction.riskScore,
                                 )}
@@ -596,29 +641,36 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                             </div>
                           )}
                         </div>
-                        <p className="mt-2 text-sm leading-relaxed text-[#000000]">
-                          {selectedOverview.publicGuidance ||
-                            selectedOverview.riskPrediction
-                              ?.plainLanguageExplanation}
-                        </p>
+                        {guidanceText && (
+                          <p className="mt-2 text-sm leading-relaxed text-[#0B131E]">
+                            {guidanceText}
+                          </p>
+                        )}
                       </div>
                     )}
 
                     {/* BIS IS 10500 Parameter Gauges */}
                     <div className="mt-5">
                       <div className="mb-3 flex items-center justify-between">
-                        <h3 className="text-sm font-bold text-[#000000]">
-                          BIS IS 10500 Validated Parameter Readings
+                        <h3 className="text-sm font-bold text-[#0B131E]">
+                          {isHi
+                            ? "BIS IS 10500 सत्यापित पैरामीटर रीडिंग"
+                            : "BIS IS 10500 Validated Parameter Readings"}
                         </h3>
-                        <span className="text-xs text-[#44474E]">
-                          Last validated:{" "}
-                          {formatRelativeTime(selectedOverview.lastValidatedAt)}
+                        <span className="text-xs text-[#3E4C5E]">
+                          {isHi ? "अंतिम सत्यापन:" : "Last validated:"}{" "}
+                          {formatRelativeTimeLocalized(
+                            selectedOverview.lastValidatedAt,
+                            language,
+                          )}
                         </span>
                       </div>
 
                       {selectedOverview.latestReadings.length === 0 ? (
-                        <div className="rounded-2xl bg-[#F0F4F7] p-6 text-center text-sm text-[#44474E]">
-                          No validated readings available yet for this station.
+                        <div className="rounded-2xl bg-[#EEF2F6] p-6 text-center text-sm text-[#3E4C5E]">
+                          {isHi
+                            ? "इस स्टेशन के लिए अभी कोई सत्यापित रीडिंग उपलब्ध नहीं है।"
+                            : "No validated readings available yet for this station."}
                         </div>
                       ) : (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -626,6 +678,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                             <ParameterGaugeCard
                               key={r.parameterCode}
                               reading={r}
+                              language={language}
                             />
                           ))}
                         </div>
@@ -636,76 +689,94 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
               })()}
             </div>
           ) : (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-8 text-center text-sm text-[#44474E]">
-              Select a monitoring station to inspect BIS IS 10500 parameter
-              gauges.
+            <div className="rounded-3xl bg-[#FFFFFF] p-8 text-center text-sm text-[#3E4C5E]">
+              {isHi
+                ? "BIS IS 10500 पैरामीटर देखने के लिए किसी निगरानी स्टेशन का चयन करें।"
+                : "Select a monitoring station to inspect BIS IS 10500 parameter gauges."}
             </div>
           )}
         </div>
       </div>
 
       {/* Resolved Public Advisories */}
-      <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
+      <section className="rounded-3xl bg-[#FFFFFF] p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-[#000000]">
-              {language === "HI"
+            <h2 className="text-base font-bold text-[#0B131E]">
+              {isHi
                 ? "निराकृत सार्वजनिक जल सलाह"
                 : "Resolved Public Advisories"}
             </h2>
-            <p className="text-xs text-[#44474E]">
-              Historical water safety advisories verified and closed by water
-              authorities.
+            <p className="text-xs text-[#3E4C5E]">
+              {isHi
+                ? "जल प्राधिकरणों द्वारा सत्यापित और बंद की गई ऐतिहासिक जल सुरक्षा सलाह।"
+                : "Historical water safety advisories verified and closed by water authorities."}
             </p>
           </div>
-          <span className="rounded-full bg-[#F0F4F7] px-3 py-1 text-xs font-semibold text-[#44474E] tabular-telemetry">
-            {advisories.length} resolved
+          <span className="rounded-full bg-[#EEF2F6] px-3 py-1 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
+            {isHi ? `${advisories.length} निराकृत` : `${advisories.length} resolved`}
           </span>
         </div>
 
         {advisories.length === 0 ? (
-          <p className="mt-4 rounded-2xl bg-[#F0F4F7] p-4 text-sm text-[#44474E]">
-            No resolved public advisories recorded yet.
+          <p className="mt-4 rounded-2xl bg-[#EEF2F6] p-4 text-sm text-[#3E4C5E]">
+            {isHi
+              ? "अभी तक कोई निराकृत सार्वजनिक जल सलाह दर्ज नहीं है।"
+              : "No resolved public advisories recorded yet."}
           </p>
         ) : (
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-            {advisories.map((adv) => (
-              <div
-                key={adv.advisoryId}
-                className="rounded-2xl border border-[#DFE3E7] bg-[#F0F4F7]/50 p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[#000000]">
-                    {adv.stationName}{" "}
-                    <span className="text-xs font-medium text-[#006689]">
-                      ({adv.stationCode})
+            {advisories.map((adv) => {
+              const summaryText =
+                isHi && !hasDevanagari(adv.publicAdvisorySummary)
+                  ? `स्टेशन ${adv.stationCode} की जल सुरक्षा सलाह जल प्राधिकरण द्वारा जांच एवं सुधारात्मक कार्रवाई के बाद सफलतापूर्वक बंद कर दी गई है।`
+                  : adv.publicAdvisorySummary;
+              return (
+                <div
+                  key={adv.advisoryId}
+                  className="rounded-2xl bg-[#EEF2F6] p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-[#0B131E]">
+                      {adv.stationName}{" "}
+                      <span className="text-xs font-medium text-[#005C7A]">
+                        ({adv.stationCode})
+                      </span>
                     </span>
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                      adv.verificationStatus === "LAB_CONFIRMED"
-                        ? "bg-[#FFDAD6] text-[#410002]"
-                        : "bg-[#E6DEFF] text-[#1C1736]"
-                    }`}
-                  >
-                    {adv.verificationStatus === "LAB_CONFIRMED"
-                      ? "Lab-Confirmed"
-                      : "AI-Predicted"}
-                  </span>
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-[#000000]">
-                  {adv.publicAdvisorySummary}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#44474E] tabular-telemetry">
-                  <span>Resolved: {formatRelativeTime(adv.resolvedAt)}</span>
-                  {adv.labReferenceNumber && (
-                    <span className="font-semibold text-[#605A7D]">
-                      Lab Ref: {adv.labReferenceNumber}
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        adv.verificationStatus === "LAB_CONFIRMED"
+                          ? "bg-[#FDD2CE] text-[#410002]"
+                          : "bg-[#E3DCFA] text-[#1B1633]"
+                      }`}
+                    >
+                      {adv.verificationStatus === "LAB_CONFIRMED"
+                        ? isHi
+                          ? "प्रयोगशाला-पुष्ट"
+                          : "Lab-Confirmed"
+                        : isHi
+                          ? "एआई-पूर्वानुमानित"
+                          : "AI-Predicted"}
                     </span>
-                  )}
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[#0B131E]">
+                    {summaryText}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#3E4C5E] tabular-telemetry">
+                    <span>
+                      {isHi ? "निराकृत:" : "Resolved:"}{" "}
+                      {formatRelativeTimeLocalized(adv.resolvedAt, language)}
+                    </span>
+                    {adv.labReferenceNumber && (
+                      <span className="font-semibold text-[#534D70]">
+                        {isHi ? "लैब संदर्भ:" : "Lab Ref:"}{" "}
+                        {adv.labReferenceNumber}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

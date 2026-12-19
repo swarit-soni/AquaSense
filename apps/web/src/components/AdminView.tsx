@@ -127,13 +127,13 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] px-6 py-5">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#FFFFFF] px-6 py-5">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C2E8FF] px-3 py-1 text-xs font-semibold text-[#001E2B]">
             <Settings className="h-3.5 w-3.5" />
             State / District Nodal System Admin
           </span>
-          <h1 className="mt-1.5 text-xl font-bold text-[#000000]">
+          <h1 className="mt-1.5 text-xl font-bold text-[#0B131E]">
             WQMS Registry, Isolated Hardware Faults & Dispatch Audit
           </h1>
         </div>
@@ -141,7 +141,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
         <button
           type="button"
           onClick={() => void fetchAdminData()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#F0F4F7] px-4 py-2 text-xs font-semibold text-[#000000] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh Admin Console
@@ -150,10 +150,10 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
 
       {feedback && (
         <div
-          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs font-semibold ${
+          className={`flex items-center justify-between rounded-2xl px-4 py-3 text-xs font-semibold ${
             feedback.type === "success"
-              ? "border-[#D8F3E5] bg-[#D8F3E5] text-[#0D4A2B]"
-              : "border-[#FFDAD6] bg-[#FFDAD6] text-[#410002]"
+              ? "bg-[#D8F3E5] text-[#0D4A2B]"
+              : "bg-[#FFDAD6] text-[#410002]"
           }`}
         >
           <span>{feedback.text}</span>
@@ -168,7 +168,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
       )}
 
       {/* Isolated Hardware Maintenance Faults Panel */}
-      <section className="rounded-3xl border border-[#605A7D]/30 bg-[#FFFFFF] p-6">
+      <section className="rounded-3xl bg-[#FFFFFF] p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#E2E8F0] text-[#334155]">
@@ -176,14 +176,14 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold text-[#000000]">
+                <h2 className="text-base font-bold text-[#0B131E]">
                   Hardware Maintenance Faults
                 </h2>
                 <span className="rounded-full bg-[#E6DEFF] px-3 py-0.5 text-[11px] font-bold text-[#1C1736]">
                   Isolated from Water Contamination Alerts
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-[#44474E]">
+              <p className="mt-0.5 text-xs text-[#3E4C5E]">
                 Flatlined probes, invalid physical sensor readings, and offline
                 gateways are quarantined here so they never trigger false
                 contamination alarms.
@@ -197,7 +197,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
         </div>
 
         {faults.length === 0 ? (
-          <div className="mt-4 rounded-2xl bg-[#F0F4F7] p-6 text-center text-xs text-[#44474E]">
+          <div className="mt-4 rounded-2xl bg-[#EEF2F6] p-6 text-center text-xs text-[#3E4C5E]">
             <CheckCircle2 className="mx-auto mb-1.5 h-6 w-6 text-[#1B7F4C]" />
             All automated WQMS sensors and gateways are operating nominally.
             Click <strong>Flatlined Probe</strong> in the simulator bar above to
@@ -208,7 +208,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
             {faults.map((fault) => (
               <div
                 key={fault.faultId}
-                className="rounded-2xl border border-[#DFE3E7] bg-[#F0F4F7]/60 p-4"
+                className="rounded-2xl bg-[#EEF2F6] p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -221,15 +221,15 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                         {formatLabel(fault.faultType)}
                       </span>
                       {fault.affectedParameter && (
-                        <span className="rounded-full bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#44474E] border border-[#DFE3E7]">
+                        <span className="rounded-full bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#3E4C5E]">
                           Probe: {formatLabel(fault.affectedParameter)}
                         </span>
                       )}
                     </div>
-                    <p className="mt-1.5 text-xs text-[#000000]">
+                    <p className="mt-1.5 text-xs text-[#0B131E]">
                       {fault.diagnosticSummary}
                     </p>
-                    <p className="mt-1 text-[11px] text-[#44474E] tabular-telemetry">
+                    <p className="mt-1 text-[11px] text-[#3E4C5E] tabular-telemetry">
                       Detected {formatRelativeTime(fault.detectedAt)} • Notice:{" "}
                       {formatLabel(fault.noticeDeliveryStatus)}
                     </p>
@@ -247,7 +247,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                 </div>
 
                 {fault.status === "OPEN" && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#DFE3E7] pt-3">
+                  <div className="mt-3 flex flex-wrap items-center gap-2 pt-3">
                     <input
                       type="text"
                       value={resolutionNotes[fault.faultId] ?? ""}
@@ -258,7 +258,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                         }))
                       }
                       placeholder="Maintenance resolution note (e.g., Replaced turbidity probe)..."
-                      className="flex-1 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-3.5 py-1.5 text-xs text-[#000000] outline-none focus:border-[#006689]"
+                      className="flex-1 rounded-full bg-[#FFFFFF] px-3.5 py-1.5 text-xs text-[#0B131E] outline-none"
                     />
                     <button
                       type="button"
@@ -287,15 +287,15 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
       {/* Split: WQMS Station Registry + Notification Dispatch History */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Station Registry Table */}
-        <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6 lg:col-span-7">
+        <section className="rounded-3xl bg-[#FFFFFF] p-6 lg:col-span-7">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Radio className="h-4 w-4 text-[#006689]" />
-              <h2 className="text-base font-bold text-[#000000]">
+              <h2 className="text-base font-bold text-[#0B131E]">
                 Registered WQMS Stations & BIS IS 10500 Network
               </h2>
             </div>
-            <span className="rounded-full bg-[#F0F4F7] px-3 py-1 text-xs font-semibold text-[#44474E] tabular-telemetry">
+            <span className="rounded-full bg-[#EEF2F6] px-3 py-1 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
               {stations.length} stations
             </span>
           </div>
@@ -303,19 +303,19 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#DFE3E7] text-[11px] uppercase tracking-wider text-[#44474E]">
+                <tr className="text-[11px] uppercase tracking-wider text-[#3E4C5E]">
                   <th className="pb-2.5 pr-3">Code / Name</th>
                   <th className="pb-2.5 pr-3">Source</th>
                   <th className="pb-2.5 pr-3">Status</th>
                   <th className="pb-2.5">Last Seen</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DFE3E7]">
+              <tbody className="divide-[#DFE3E7]">
                 {stations.map((st) => (
-                  <tr key={st.stationId} className="hover:bg-[#F0F4F7]/50">
+                  <tr key={st.stationId} className="hover:bg-[#EEF2F6]">
                     <td className="py-3 pr-3">
-                      <div className="font-bold text-[#000000]">{st.name}</div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#44474E]">
+                      <div className="font-bold text-[#0B131E]">{st.name}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#3E4C5E]">
                         <span className="font-semibold text-[#006689] tabular-telemetry">
                           {st.stationCode}
                         </span>
@@ -330,7 +330,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                         )}
                       </div>
                     </td>
-                    <td className="py-3 pr-3 text-[#44474E]">
+                    <td className="py-3 pr-3 text-[#3E4C5E]">
                       {formatLabel(st.sourceType)}
                     </td>
                     <td className="py-3 pr-3">
@@ -344,7 +344,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                         {st.operationalStatus}
                       </span>
                     </td>
-                    <td className="py-3 text-[#44474E] tabular-telemetry">
+                    <td className="py-3 text-[#3E4C5E] tabular-telemetry">
                       {formatRelativeTime(st.lastSeenAt)}
                     </td>
                   </tr>
@@ -355,22 +355,22 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
         </section>
 
         {/* Notification Dispatch History Feed */}
-        <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6 lg:col-span-5">
+        <section className="rounded-3xl bg-[#FFFFFF] p-6 lg:col-span-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Bell className="h-4 w-4 text-[#605A7D]" />
-              <h2 className="text-base font-bold text-[#000000]">
+              <h2 className="text-base font-bold text-[#0B131E]">
                 Notification Dispatch History
               </h2>
             </div>
-            <span className="rounded-full bg-[#F0F4F7] px-2.5 py-0.5 text-xs font-semibold text-[#44474E] tabular-telemetry">
+            <span className="rounded-full bg-[#EEF2F6] px-2.5 py-0.5 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
               {notifications.length}
             </span>
           </div>
 
           <div className="mt-4 max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
             {notifications.length === 0 ? (
-              <p className="rounded-2xl bg-[#F0F4F7] p-4 text-xs text-[#44474E]">
+              <p className="rounded-2xl bg-[#EEF2F6] p-4 text-xs text-[#3E4C5E]">
                 No alerts or maintenance notices dispatched yet.
               </p>
             ) : (
@@ -384,7 +384,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                 return (
                   <div
                     key={n.notificationId}
-                    className="rounded-2xl border border-[#DFE3E7] bg-[#F0F4F7]/60 p-3.5"
+                    className="rounded-2xl bg-[#EEF2F6] p-3.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <span
@@ -396,13 +396,13 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                         {formatLabel(n.overallStatus)} ({n.deliveredCount})
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs font-bold text-[#000000]">
+                    <p className="mt-1.5 text-xs font-bold text-[#0B131E]">
                       {n.subject}
                     </p>
-                    <p className="mt-1 line-clamp-2 text-[11px] text-[#44474E]">
+                    <p className="mt-1 line-clamp-2 text-[11px] text-[#3E4C5E]">
                       {n.messageBody}
                     </p>
-                    <p className="mt-1.5 text-[10px] text-[#44474E] tabular-telemetry">
+                    <p className="mt-1.5 text-[10px] text-[#3E4C5E] tabular-telemetry">
                       {formatRelativeTime(n.createdAt)}
                     </p>
                   </div>

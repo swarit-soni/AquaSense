@@ -267,13 +267,13 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] px-6 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#FFFFFF] px-6 py-5">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C2E8FF] px-3 py-1 text-xs font-semibold text-[#001E2B]">
             <ShieldAlert className="h-3.5 w-3.5" />
             Plant & Supply Operator Command
           </span>
-          <h1 className="mt-1.5 text-xl font-bold text-[#000000]">
+          <h1 className="mt-1.5 text-xl font-bold text-[#0B131E]">
             Active Contamination Incidents & Early Warnings
           </h1>
         </div>
@@ -281,7 +281,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
         <button
           type="button"
           onClick={() => void fetchIncidents()}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-4 py-2 text-xs font-semibold text-[#000000] hover:bg-[#C2E8FF] hover:text-[#001E2B] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] hover:text-[#001E2B] transition-colors cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh Queue
@@ -290,10 +290,10 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
 
       {feedback && (
         <div
-          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs font-semibold ${
+          className={`flex items-center justify-between rounded-2xl px-4 py-3 text-xs font-semibold ${
             feedback.type === "success"
-              ? "border-[#D8F3E5] bg-[#D8F3E5] text-[#0D4A2B]"
-              : "border-[#FFDAD6] bg-[#FFDAD6] text-[#410002]"
+              ? "bg-[#D8F3E5] text-[#0D4A2B]"
+              : "bg-[#FFDAD6] text-[#410002]"
           }`}
         >
           <span>{feedback.text}</span>
@@ -311,16 +311,16 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
         {/* Left: Incident List */}
         <div className="space-y-3 lg:col-span-4">
           {loading && incidents.length === 0 ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6 text-center text-sm text-[#44474E]">
+            <div className="rounded-3xl bg-[#FFFFFF] p-6 text-center text-sm text-[#3E4C5E]">
               Loading contamination incidents...
             </div>
           ) : incidents.length === 0 ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-8 text-center">
+            <div className="rounded-3xl bg-[#FFFFFF] p-8 text-center">
               <CheckCircle2 className="mx-auto h-8 w-8 text-[#1B7F4C]" />
-              <p className="mt-2 text-sm font-bold text-[#000000]">
+              <p className="mt-2 text-sm font-bold text-[#0B131E]">
                 All Clear — No Active Incidents
               </p>
-              <p className="mt-1 text-xs text-[#44474E]">
+              <p className="mt-1 text-xs text-[#3E4C5E]">
                 Trigger <strong>Monsoon Runoff</strong> or{" "}
                 <strong>Chemical Spike</strong> in the simulator bar above to
                 test early warning detection.
@@ -338,10 +338,10 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                     setSelectedId(inc.incidentId);
                     setShowResolveForm(false);
                   }}
-                  className={`w-full rounded-3xl border p-4 text-left transition-all cursor-pointer ${
+                  className={`w-full rounded-3xl p-4 text-left transition-all cursor-pointer ${
                     isSelected
-                      ? "border-[#006689] bg-[#FFFFFF] ring-2 ring-[#C2E8FF]"
-                      : "border-[#DFE3E7] bg-[#FFFFFF] hover:border-[#006689]/50"
+                      ? "bg-[#FFFFFF]"
+                      : "bg-[#FFFFFF]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -349,7 +349,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                       <span className="text-xs font-bold text-[#006689] tabular-telemetry">
                         {inc.stationCode}
                       </span>
-                      <h3 className="truncate text-sm font-bold text-[#000000]">
+                      <h3 className="truncate text-sm font-bold text-[#0B131E]">
                         {inc.stationName}
                       </h3>
                     </div>
@@ -364,7 +364,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-[#F0F4F7] px-2.5 py-0.5 text-[11px] font-semibold text-[#000000]">
+                    <span className="rounded-full bg-[#EEF2F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#0B131E]">
                       {formatLabel(inc.status)}
                     </span>
                     <span
@@ -384,10 +384,10 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                     )}
                   </div>
 
-                  <p className="mt-2 line-clamp-2 text-xs text-[#44474E]">
+                  <p className="mt-2 line-clamp-2 text-xs text-[#3E4C5E]">
                     {inc.plainLanguageSummary}
                   </p>
-                  <p className="mt-2 text-[11px] text-[#44474E] tabular-telemetry">
+                  <p className="mt-2 text-[11px] text-[#3E4C5E] tabular-telemetry">
                     Opened {formatRelativeTime(inc.openedAt)}
                   </p>
                 </button>
@@ -401,7 +401,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
           {activeIncident ? (
             <>
               {/* System-1 Fast Forecast Card */}
-              <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
+              <div className="rounded-3xl bg-[#FFFFFF] p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -415,7 +415,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                         </span>
                       )}
                     </div>
-                    <h2 className="mt-2 text-xl font-bold text-[#000000]">
+                    <h2 className="mt-2 text-xl font-bold text-[#0B131E]">
                       {activeIncident.stationName}{" "}
                       <span className="text-sm font-medium text-[#006689]">
                         ({activeIncident.stationCode})
@@ -424,11 +424,11 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 tabular-telemetry">
-                    <div className="rounded-2xl bg-[#F0F4F7] px-3.5 py-2 text-right">
-                      <p className="text-[10px] font-semibold uppercase text-[#44474E]">
+                    <div className="rounded-2xl bg-[#EEF2F6] px-3.5 py-2 text-right">
+                      <p className="text-[10px] font-semibold uppercase text-[#3E4C5E]">
                         Confidence
                       </p>
-                      <p className="text-base font-bold text-[#000000]">
+                      <p className="text-base font-bold text-[#0B131E]">
                         {Math.round(
                           activeIncident.confidenceScore <= 1
                             ? activeIncident.confidenceScore * 100
@@ -451,17 +451,17 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                   </div>
                 </div>
 
-                <p className="mt-3 rounded-2xl bg-[#F0F4F7] p-4 text-sm leading-relaxed text-[#000000]">
+                <p className="mt-3 rounded-2xl bg-[#EEF2F6] p-4 text-sm leading-relaxed text-[#0B131E]">
                   {activeIncident.plainLanguageSummary}
                 </p>
 
                 {/* Recommended Actions & Confirmatory Tests */}
                 <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-                  <div className="rounded-2xl border border-[#DFE3E7] p-4">
+                  <div className="rounded-2xl p-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#006689]">
                       Recommended Treatment Steps
                     </h3>
-                    <ul className="mt-2 space-y-1.5 text-xs text-[#000000]">
+                    <ul className="mt-2 space-y-1.5 text-xs text-[#0B131E]">
                       {(activeIncident.recommendedActions ?? []).map(
                         (act, idx) => (
                           <li key={idx} className="flex items-start gap-2">
@@ -473,7 +473,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                     </ul>
                   </div>
 
-                  <div className="rounded-2xl border border-[#DFE3E7] p-4">
+                  <div className="rounded-2xl p-4">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#605A7D]">
                       Recommended Confirmatory Lab Tests
                     </h3>
@@ -494,7 +494,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
 
                 {/* Quick Action Toolbar */}
                 {!isClosed && (
-                  <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-[#DFE3E7] pt-4">
+                  <div className="mt-5 flex flex-wrap items-center gap-2 pt-4">
                     {activeIncident.status === "OPEN" && (
                       <div className="flex flex-wrap items-center gap-2">
                         <input
@@ -502,7 +502,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                           value={ackNote}
                           onChange={(e) => setAckNote(e.target.value)}
                           placeholder="Optional acknowledgement note..."
-                          className="rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-3.5 py-2 text-xs text-[#000000] outline-none focus:border-[#006689]"
+                          className="rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs text-[#0B131E] outline-none"
                         />
                         <button
                           type="button"
@@ -546,7 +546,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                     <button
                       type="button"
                       onClick={() => setShowResolveForm((s) => !s)}
-                      className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#006689] bg-[#C2E8FF]/60 px-4 py-2 text-xs font-semibold text-[#001E2B] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#C2E8FF]/60 px-4 py-2 text-xs font-semibold text-[#001E2B] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {showResolveForm ? "Cancel Resolution" : "Resolve Incident"}
@@ -560,7 +560,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                     onSubmit={(e) =>
                       void handleResolve(e, activeIncident.incidentId)
                     }
-                    className="mt-4 space-y-3 rounded-2xl border border-[#C2E8FF] bg-[#F0F4F7] p-4"
+                    className="mt-4 space-y-3 rounded-2xl bg-[#EEF2F6] p-4"
                   >
                     <h4 className="text-xs font-bold text-[#001E2B]">
                       Resolve Incident & Publish Citizen Advisory Summary
@@ -571,7 +571,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                       value={resolutionSummary}
                       onChange={(e) => setResolutionSummary(e.target.value)}
                       placeholder="Internal resolution summary (e.g., Flushed distribution line, adjusted alum & chlorine dosing, turbidity restored to 0.8 NTU)..."
-                      className="w-full rounded-2xl border border-[#DFE3E7] bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#000000] outline-none focus:border-[#006689]"
+                      className="w-full rounded-2xl bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#0B131E] outline-none"
                     />
                     <textarea
                       required
@@ -579,7 +579,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                       value={publicAdvisorySummary}
                       onChange={(e) => setPublicAdvisorySummary(e.target.value)}
                       placeholder="Citizen-safe public advisory summary (published to login-free Public Portal)..."
-                      className="w-full rounded-2xl border border-[#DFE3E7] bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#000000] outline-none focus:border-[#006689]"
+                      className="w-full rounded-2xl bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#0B131E] outline-none"
                     />
                     <div className="flex justify-end">
                       <button
@@ -598,7 +598,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
 
               {/* System-2 DeepAnalysisEnrichment Card (#E6DEFF Secondary Container Accent) */}
               {activeIncident.deepAnalysisEnrichment && (
-                <div className="rounded-3xl border border-[#605A7D]/25 bg-[#E6DEFF]/45 p-6">
+                <div className="rounded-3xl bg-[#E6DEFF]/45 p-6">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="inline-flex items-center gap-2">
                       <span className="flex h-8 w-8 items-center justify-center rounded-2xl bg-[#605A7D] text-[#FFFFFF]">
@@ -658,7 +658,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                         return (
                           <div
                             key={hyp.hypothesisCode}
-                            className="rounded-2xl border border-[#605A7D]/20 bg-[#FFFFFF] p-4"
+                            className="rounded-2xl bg-[#FFFFFF] p-4"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-bold text-[#1C1736]">
@@ -668,7 +668,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                                 {pct}% likelihood
                               </span>
                             </div>
-                            <p className="mt-1 text-xs text-[#44474E]">
+                            <p className="mt-1 text-xs text-[#3E4C5E]">
                               {hyp.description}
                             </p>
                             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E6DEFF]">
@@ -682,7 +682,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                                 {hyp.supportingEvidence.map((ev, i) => (
                                   <li
                                     key={i}
-                                    className="rounded-full bg-[#F0F4F7] px-2.5 py-0.5 text-[11px] text-[#44474E]"
+                                    className="rounded-full bg-[#EEF2F6] px-2.5 py-0.5 text-[11px] text-[#3E4C5E]"
                                   >
                                     {ev}
                                   </li>
@@ -699,10 +699,10 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
 
               {/* Treatment Action Logger */}
               {!isClosed && (
-                <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
+                <div className="rounded-3xl bg-[#FFFFFF] p-6">
                   <div className="flex items-center gap-2">
                     <Wrench className="h-4 w-4 text-[#006689]" />
-                    <h3 className="text-sm font-bold text-[#000000]">
+                    <h3 className="text-sm font-bold text-[#0B131E]">
                       Log Field Treatment or Containment Action
                     </h3>
                   </div>
@@ -720,7 +720,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                           e.target.value as TreatmentActionCategory,
                         )
                       }
-                      className="rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-4 py-2 text-xs font-semibold text-[#000000] outline-none focus:border-[#006689]"
+                      className="rounded-full bg-[#EEF2F6] px-4 py-2 text-xs font-semibold text-[#0B131E] outline-none"
                     >
                       {ACTION_CATEGORIES.map((c) => (
                         <option key={c.value} value={c.value}>
@@ -735,7 +735,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                       value={actionDescription}
                       onChange={(e) => setActionDescription(e.target.value)}
                       placeholder="Describe dosing adjustment, valve isolation, or intake flushing..."
-                      className="flex-1 rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-4 py-2 text-xs text-[#000000] outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
+                      className="flex-1 rounded-full bg-[#EEF2F6] px-4 py-2 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
                     />
 
                     <button
@@ -749,25 +749,25 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
 
                   {activeIncident.treatmentActions &&
                     activeIncident.treatmentActions.length > 0 && (
-                      <div className="mt-4 space-y-2 border-t border-[#DFE3E7] pt-4">
-                        <p className="text-xs font-bold text-[#44474E]">
+                      <div className="mt-4 space-y-2 pt-4">
+                        <p className="text-xs font-bold text-[#3E4C5E]">
                           Logged Field Actions (
                           {activeIncident.treatmentActions.length})
                         </p>
                         {activeIncident.treatmentActions.map((act) => (
                           <div
                             key={act.actionId}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F0F4F7] px-3.5 py-2.5 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EEF2F6] px-3.5 py-2.5 text-xs"
                           >
                             <div>
                               <span className="mr-2 rounded-full bg-[#C2E8FF] px-2 py-0.5 text-[10px] font-bold text-[#001E2B]">
                                 {formatLabel(act.actionCategory)}
                               </span>
-                              <span className="text-[#000000]">
+                              <span className="text-[#0B131E]">
                                 {act.actionDescription}
                               </span>
                             </div>
-                            <span className="text-[11px] text-[#44474E] tabular-telemetry">
+                            <span className="text-[11px] text-[#3E4C5E] tabular-telemetry">
                               {formatRelativeTime(act.performedAt)}
                             </span>
                           </div>
@@ -778,7 +778,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
               )}
             </>
           ) : (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-8 text-center text-sm text-[#44474E]">
+            <div className="rounded-3xl bg-[#FFFFFF] p-8 text-center text-sm text-[#3E4C5E]">
               Select an incident from the queue to inspect forecasts and log
               treatment actions.
             </div>
