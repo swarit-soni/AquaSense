@@ -11,7 +11,6 @@ import {
   apiFetch,
   type ActiveRoleTab,
   type AuthSession,
-  type DemoScenario,
 } from "@/components/types";
 
 const SESSION_STORAGE_KEY = "aquasense_session_v1";
@@ -21,7 +20,6 @@ export default function HomePage() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
-  // Restore demo session from sessionStorage if present
   useEffect(() => {
     try {
       const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
@@ -73,10 +71,6 @@ export default function HomePage() {
     setActiveTab("PUBLIC");
   }
 
-  function handleScenarioTriggered(_scenario: DemoScenario, _message: string) {
-    setRefreshTick((t) => t + 1);
-  }
-
   return (
     <AppShell
       activeTab={activeTab}
@@ -84,7 +78,6 @@ export default function HomePage() {
       session={session}
       onLoginSuccess={handleLoginSuccess}
       onLogout={handleLogout}
-      onScenarioTriggered={handleScenarioTriggered}
     >
       {activeTab === "PUBLIC" && (
         <PublicPortalView refreshTick={refreshTick} />

@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  CheckCircle2,
-  Download,
-  FlaskConical,
-  School,
-  Search,
-  Sparkles,
-} from "lucide-react";
+import { Download, Search } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -35,47 +28,51 @@ interface PublicPortalViewProps {
 }
 
 const PARAMETER_LABELS: Record<string, string> = {
-  PH: "pH Balance",
+  PH: "pH",
   TURBIDITY: "Turbidity",
   DISSOLVED_OXYGEN: "Dissolved Oxygen",
   TEMPERATURE: "Temperature",
-  TDS: "Total Dissolved Solids",
+  TDS: "TDS",
   RESIDUAL_CHLORINE: "Residual Chlorine",
   CONDUCTIVITY: "Conductivity",
 };
 
-function ParameterTile({ reading }: { reading: PublicParameterReadingDto }) {
+function ParameterMetric({ reading }: { reading: PublicParameterReadingDto }) {
   const isOk = reading.bisComplianceStatus === "WITHIN_ACCEPTABLE";
   const isExceed = reading.bisComplianceStatus === "EXCEEDS_PERMISSIBLE";
   const bisText =
     reading.bisAcceptableMin !== null && reading.bisAcceptableMax !== null
-      ? `Within BIS ${reading.bisAcceptableMin}–${reading.bisAcceptableMax}`
+      ? `BIS ${reading.bisAcceptableMin}–${reading.bisAcceptableMax}`
       : reading.bisAcceptableMax !== null
-        ? `BIS Limit ≤${reading.bisAcceptableMax} ${reading.unit}`
-        : "Validated telemetry";
+        ? `BIS ≤${reading.bisAcceptableMax} ${reading.unit}`
+        : null;
 
   return (
-    <div className="rounded-2xl bg-[#F0F4F7] p-4">
-      <p className="text-xs font-medium text-[#44474E]">
-        {PARAMETER_LABELS[reading.parameterCode] ??
-          formatLabel(reading.parameterCode)}
-      </p>
-      <p className="mt-1.5 font-display text-2xl font-bold text-[#000000] tabular-telemetry">
+    <div className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-[#525866]">
+          {PARAMETER_LABELS[reading.parameterCode] ??
+            formatLabel(reading.parameterCode)}
+        </span>
+        {bisText && (
+          <span
+            className={`text-[11px] font-medium tabular-telemetry ${
+              isExceed
+                ? "text-[#BA1A1A]"
+                : isOk
+                  ? "text-[#1B7F4C]"
+                  : "text-[#B45309]"
+            }`}
+          >
+            {bisText}
+          </span>
+        )}
+      </div>
+      <p className="mt-1.5 text-xl font-semibold text-[#0A0A0A] tabular-telemetry">
         {Number(reading.value).toFixed(reading.parameterCode === "TDS" ? 0 : 2)}{" "}
-        <span className="text-sm font-semibold text-[#44474E]">
+        <span className="text-xs font-normal text-[#525866]">
           {reading.unit}
         </span>
-      </p>
-      <p
-        className={`mt-1 text-xs font-semibold ${
-          isExceed
-            ? "text-[#BA1A1A]"
-            : isOk
-              ? "text-[#1B7F4C]"
-              : "text-[#B45309]"
-        }`}
-      >
-        {bisText}
       </p>
     </div>
   );
@@ -140,9 +137,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
       }
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load public water safety data",
+        err instanceof Error ? err.message : "Unable to load station data",
       );
     } finally {
       setLoadingList(false);
@@ -210,7 +205,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
       triggerFileDownload(content, fileName, format);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Failed to download public dataset",
+        err instanceof Error ? err.message : "Failed to download dataset",
       );
     } finally {
       setDownloadingKey(null);
@@ -229,297 +224,250 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     selectedOverview?.verificationStatus === "LAB_CONFIRMED";
 
   const trendSeries = (selectedOverview?.latestReadings ?? []).map((r, i) => ({
-    label: PARAMETER_LABELS[r.parameterCode]?.split(" ")[0] ?? `P${i + 1}`,
+    label: PARAMETER_LABELS[r.parameterCode] ?? `P${i + 1}`,
     value: Number(r.value),
   }));
 
   return (
-    <div className="space-y-6">
-      {/* Stitch Hero Search & Quick Station Selector Card */}
-      <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-xl">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-[#000000]">
-              {language === "HI"
-                ? "अपने आस-पास पेयजल सुरक्षा जाँचें"
-                : "Check Drinking Water Safety Near You"}
-            </h2>
-            <p className="mt-1.5 text-sm text-[#44474E]">
-              {language === "HI"
-                ? "सत्यापित BIS IS 10500 माप, एआई-पूर्वानुमानित जोखिम और प्रयोगशाला-पुष्ट स्थिति देखें।"
-                : "View validated BIS IS 10500 measurements, AI-predicted risk alerts, and lab-confirmed verification status across municipal stations."}
-            </p>
+    <div className="space-y-5">
+      {/* Toolbar: Search, Filter, Language, Downloads */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-1 flex-wrap items-center gap-2">
+          <div className="relative min-w-[220px] flex-1 max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#525866]" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={
+                language === "HI"
+                  ? "स्टेशन या वार्ड खोजें..."
+                  : "Search station, ward, or school..."
+              }
+              className="w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#0A0A0A] placeholder:text-[#525866] outline-none focus:border-[#006689]"
+            />
           </div>
 
-          <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center lg:max-w-lg">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#44474E]" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={
-                  language === "HI"
-                    ? "वार्ड, स्कूल या स्टेशन खोजें..."
-                    : "Search by ward, school, or station..."
-                }
-                className="w-full rounded-full border border-[#DFE3E7] bg-[#F0F4F7] py-2.5 pl-11 pr-4 text-sm text-[#000000] placeholder:text-[#44474E] outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
-              />
-            </div>
+          <button
+            type="button"
+            onClick={() => setPriorityOnly((p) => !p)}
+            className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+              priorityOnly
+                ? "border-[#006689] bg-[#E3F3FC] text-[#001E2B]"
+                : "border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A]"
+            }`}
+          >
+            Priority Sites
+          </button>
 
-            {/* EN / HI Toggle */}
-            <div className="inline-flex shrink-0 self-start rounded-full border border-[#DFE3E7] bg-[#F0F4F7] p-1 sm:self-center">
-              {(["EN", "HI"] as const).map((lang) => (
-                <button
-                  key={lang}
-                  type="button"
-                  onClick={() => setLanguage(lang)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    language === lang
-                      ? "bg-[#006689] text-[#FFFFFF]"
-                      : "text-[#44474E] hover:text-[#000000]"
-                  }`}
-                >
-                  {lang === "EN" ? "EN" : "हिन्दी"}
-                </button>
-              ))}
-            </div>
+          <div className="inline-flex rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-0.5">
+            {(["EN", "HI"] as const).map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                onClick={() => setLanguage(lang)}
+                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  language === lang
+                    ? "bg-[#006689] text-[#FFFFFF]"
+                    : "text-[#525866] hover:text-[#0A0A0A]"
+                }`}
+              >
+                {lang === "EN" ? "EN" : "हिन्दी"}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Station Selector Chips + Action Downloads */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#DFE3E7] pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-[#44474E]">
-              Selected Station:
-            </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={downloadingKey !== null}
+            onClick={() =>
+              void handleDownload("VALIDATED_MEASUREMENTS", "CSV")
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Measurements CSV
+          </button>
+          <button
+            type="button"
+            disabled={downloadingKey !== null}
+            onClick={() => void handleDownload("RESOLVED_ADVISORIES", "JSON")}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Advisories JSON
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-lg border border-[#FDE8E6] bg-[#FDE8E6] px-3.5 py-2.5 text-xs font-medium text-[#7F1D1D]">
+          {error}
+        </div>
+      )}
+
+      {/* Main Split: Station List (4) + Station Data (8) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <aside className="lg:col-span-4">
+          <div className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] divide-y divide-[#E3E7EB]">
             {loadingList && visibleStations.length === 0 ? (
-              <span className="text-xs text-[#44474E]">Loading stations...</span>
+              <p className="p-4 text-xs text-[#525866]">Loading stations...</p>
+            ) : visibleStations.length === 0 ? (
+              <p className="p-4 text-xs text-[#525866]">No stations found.</p>
             ) : (
-              visibleStations.slice(0, 6).map((st) => {
+              visibleStations.map((st) => {
                 const isSelected = st.stationId === selectedStationId;
+                const banner = getSafetyBannerStyle(st.safetyBanner);
+                const isLab = st.verificationStatus === "LAB_CONFIRMED";
                 return (
                   <button
                     key={st.stationId}
                     type="button"
                     onClick={() => setSelectedStationId(st.stationId)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      isSelected
-                        ? "bg-[#006689] text-[#FFFFFF]"
-                        : "bg-[#F0F4F7] text-[#000000] hover:bg-[#C2E8FF]/60"
+                    className={`flex w-full items-start justify-between gap-3 p-3.5 text-left transition-colors cursor-pointer first:rounded-t-xl last:rounded-b-xl ${
+                      isSelected ? "bg-[#E3F3FC]/60" : "hover:bg-[#F7F8F8]"
                     }`}
                   >
-                    {st.name}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${banner.accent}`}
+                        />
+                        <p className="truncate text-xs font-semibold text-[#0A0A0A]">
+                          {st.name}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 truncate pl-4 text-[11px] text-[#525866]">
+                        {st.villageOrWard}, {st.district}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-[#F2F4F6] px-2 py-0.5 text-[10px] font-medium text-[#525866]">
+                      {isLab ? "Lab-Confirmed" : "AI-Predicted"}
+                    </span>
                   </button>
                 );
               })
             )}
-            <button
-              type="button"
-              onClick={() => setPriorityOnly((p) => !p)}
-              className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                priorityOnly
-                  ? "border-[#006689] bg-[#C2E8FF] text-[#001E2B]"
-                  : "border-[#DFE3E7] bg-[#FFFFFF] text-[#44474E] hover:bg-[#F0F4F7]"
-              }`}
-            >
-              <School className="h-3.5 w-3.5" />
-              Priority Sites
-            </button>
           </div>
+        </aside>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              disabled={downloadingKey !== null}
-              onClick={() =>
-                void handleDownload("VALIDATED_MEASUREMENTS", "CSV")
-              }
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#006689] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Download Validated Data (CSV)
-            </button>
-            <button
-              type="button"
-              disabled={downloadingKey !== null}
-              onClick={() => void handleDownload("RESOLVED_ADVISORIES", "JSON")}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-4 py-2 text-xs font-semibold text-[#006689] hover:bg-[#F0F4F7] transition-colors cursor-pointer disabled:opacity-50"
-            >
-              Resolved Advisories
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {error && (
-        <div className="rounded-2xl border border-[#FFDAD6] bg-[#FFDAD6] px-4 py-3 text-xs font-semibold text-[#410002]">
-          {error}
-        </div>
-      )}
-
-      {/* Main 7/5 Public Portal Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left 7 Cols: Selected Station Safety Card + 2x2 Parameters + Recent Public Advisories */}
-        <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6 lg:col-span-7">
-          {loadingDetail && !selectedOverview ? (
-            <p className="py-12 text-center text-sm text-[#44474E]">
-              Loading validated station telemetry...
-            </p>
-          ) : selectedOverview && activeBannerStyle ? (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${activeBannerStyle.bg} ${activeBannerStyle.fg}`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${activeBannerStyle.accent}`}
-                  />
-                  {language === "HI"
-                    ? activeBannerStyle.labelHi
-                    : activeBannerStyle.labelEn}
-                </span>
-
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
-                    isLabConfirmed
-                      ? "bg-[#D8F3E5] text-[#0D4A2B]"
-                      : "bg-[#E6DEFF] text-[#1C1736]"
-                  }`}
-                >
-                  {isLabConfirmed ? (
-                    <FlaskConical className="h-3.5 w-3.5" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                  )}
-                  {selectedOverview.verificationBadgeLabel ||
-                    (isLabConfirmed ? "Lab-Confirmed" : "AI-Predicted")}
-                </span>
-              </div>
-
-              <h3 className="mt-3 font-display text-2xl font-bold text-[#000000]">
-                {selectedOverview.stationName}
-              </h3>
-              <p className="mt-0.5 text-xs text-[#44474E]">
-                {selectedOverview.villageOrWard}, {selectedOverview.district} ·
-                Validated {formatRelativeTime(selectedOverview.lastValidatedAt)}
+        <div className="space-y-5 lg:col-span-8">
+          {/* Selected Station Validated Readings & Risk */}
+          <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
+            {loadingDetail && !selectedOverview ? (
+              <p className="py-8 text-center text-xs text-[#525866]">
+                Loading station readings...
               </p>
+            ) : selectedOverview && activeBannerStyle ? (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E3E7EB] pb-4">
+                  <div>
+                    <h1 className="text-lg font-semibold text-[#0A0A0A]">
+                      {selectedOverview.stationName}
+                    </h1>
+                    <p className="mt-0.5 text-xs text-[#525866]">
+                      {selectedOverview.villageOrWard},{" "}
+                      {selectedOverview.district} ·{" "}
+                      {formatRelativeTime(selectedOverview.lastValidatedAt)}
+                    </p>
+                  </div>
 
-              {selectedOverview.publicGuidance && (
-                <p className="mt-3 rounded-2xl bg-[#C2E8FF]/35 px-4 py-3 text-xs leading-relaxed text-[#001E2B]">
-                  {selectedOverview.publicGuidance}
-                </p>
-              )}
-
-              {/* 2x2 Parameter Tiles + Contamination Risk Forecast Tile */}
-              <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                {selectedOverview.latestReadings.slice(0, 3).map((reading) => (
-                  <ParameterTile
-                    key={reading.parameterCode}
-                    reading={reading}
-                  />
-                ))}
-
-                {/* Contamination Risk Forecast Tile */}
-                <div className="rounded-2xl bg-[#F0F4F7] p-4">
-                  <p className="text-xs font-medium text-[#44474E]">
-                    Contamination Risk Forecast
-                  </p>
-                  <p className="mt-1.5 font-display text-2xl font-bold text-[#000000] tabular-telemetry">
-                    {selectedOverview.riskPrediction
-                      ? `${Math.round(selectedOverview.riskPrediction.riskScore)}% ${formatLabel(selectedOverview.riskPrediction.riskLevel)}`
-                      : "Low Risk"}
-                  </p>
-                  <p className="mt-1 text-xs font-medium text-[#44474E]">
-                    {selectedOverview.riskPrediction
-                      ? `AI-Predicted (${formatLabel(selectedOverview.riskPrediction.trendDirection)})`
-                      : "AI-Predicted (Next 6h)"}
-                  </p>
-                </div>
-              </div>
-
-              {/* Recent Public Advisories Inset */}
-              <div className="mt-6 rounded-2xl border border-[#DFE3E7] bg-[#FFFFFF] p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="font-display text-sm font-bold text-[#000000]">
-                    Recent Public Advisories
-                  </h4>
-                  <button
-                    type="button"
-                    disabled={downloadingKey !== null}
-                    onClick={() =>
-                      void handleDownload("RESOLVED_ADVISORIES", "JSON")
-                    }
-                    className="text-xs font-semibold text-[#006689] hover:underline cursor-pointer"
-                  >
-                    Download Summary
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${activeBannerStyle.bg} ${activeBannerStyle.fg}`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${activeBannerStyle.accent}`}
+                      />
+                      {language === "HI"
+                        ? activeBannerStyle.labelHi
+                        : activeBannerStyle.labelEn}
+                    </span>
+                    <span
+                      className={`rounded-md px-2.5 py-1 text-xs font-medium ${
+                        isLabConfirmed
+                          ? "bg-[#E7F6EE] text-[#0D4A2B]"
+                          : "bg-[#EEEBF7] text-[#1C1736]"
+                      }`}
+                    >
+                      {selectedOverview.verificationBadgeLabel ||
+                        (isLabConfirmed ? "Lab-Confirmed" : "AI-Predicted")}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="mt-3 space-y-2">
-                  {advisories.length === 0 ? (
-                    <div className="flex items-center justify-between rounded-xl bg-[#F0F4F7] px-3.5 py-3 text-xs text-[#44474E]">
-                      <span>No recent advisories — water supply nominal.</span>
-                      <span className="rounded-full bg-[#D8F3E5] px-2.5 py-0.5 font-bold text-[#0D4A2B]">
-                        Safe
+                {selectedOverview.publicGuidance && (
+                  <p className="rounded-lg bg-[#F2F4F6] px-3.5 py-2.5 text-xs leading-relaxed text-[#0A0A0A]">
+                    {selectedOverview.publicGuidance}
+                  </p>
+                )}
+
+                {/* Validated Water Quality Readings */}
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {selectedOverview.latestReadings.map((reading) => (
+                    <ParameterMetric
+                      key={reading.parameterCode}
+                      reading={reading}
+                    />
+                  ))}
+                </div>
+
+                {/* Contamination Risk Prediction */}
+                {selectedOverview.riskPrediction && (
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-4 py-3 text-xs">
+                    <div>
+                      <span className="text-[#525866]">Risk Prediction: </span>
+                      <span className="font-semibold text-[#0A0A0A] tabular-telemetry">
+                        {Math.round(selectedOverview.riskPrediction.riskScore)}%{" "}
+                        {formatLabel(selectedOverview.riskPrediction.riskLevel)}
+                      </span>
+                      <span className="text-[#525866]">
+                        {" "}
+                        ·{" "}
+                        {formatLabel(
+                          selectedOverview.riskPrediction.trendDirection,
+                        )}
                       </span>
                     </div>
-                  ) : (
-                    advisories.slice(0, 2).map((adv) => (
-                      <div
-                        key={adv.advisoryId}
-                        className="flex items-center justify-between gap-3 rounded-xl bg-[#F0F4F7] px-3.5 py-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-[#000000]">
-                            {adv.stationName} ·{" "}
-                            {formatRelativeTime(adv.resolvedAt)}
-                          </p>
-                          <p className="mt-0.5 truncate text-xs text-[#44474E]">
-                            {adv.publicAdvisorySummary}
-                          </p>
-                        </div>
-                        <span className="shrink-0 rounded-full bg-[#D8F3E5] px-2.5 py-0.5 text-[11px] font-bold text-[#0D4A2B]">
-                          Resolved
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
+                    {selectedOverview.riskPrediction
+                      .predictedTimeToBreachMinutes !== null && (
+                      <span className="font-medium text-[#C2410C] tabular-telemetry">
+                        Breach in{" "}
+                        {
+                          selectedOverview.riskPrediction
+                            .predictedTimeToBreachMinutes
+                        }{" "}
+                        min
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
-            </>
-          ) : (
-            <div className="py-12 text-center text-sm text-[#44474E]">
-              <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-[#1B7F4C]" />
-              Select a monitored station above to inspect validated water
-              quality readings.
-            </div>
-          )}
-        </section>
+            ) : (
+              <p className="py-8 text-center text-xs text-[#525866]">
+                Select a station to view validated readings.
+              </p>
+            )}
+          </section>
 
-        {/* Right 5 Cols: Historical Trend Explorer + Nearby Station Status */}
-        <div className="space-y-6 lg:col-span-5">
-          {/* Historical Trend Explorer */}
-          <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
+          {/* Historical Trend */}
+          <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
             <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="font-display text-base font-bold text-[#000000]">
-                  Historical Trend Explorer
-                </h3>
-                <p className="text-xs text-[#44474E]">
-                  Validated {trendRange} parameter snapshot
-                </p>
-              </div>
-              <div className="inline-flex rounded-full bg-[#F0F4F7] p-0.5">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
+                Historical Trend
+              </h2>
+              <div className="inline-flex rounded-md border border-[#E3E7EB] p-0.5">
                 {(["30D", "90D"] as const).map((r) => (
                   <button
                     key={r}
                     type="button"
                     onClick={() => setTrendRange(r)}
-                    className={`rounded-full px-3 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                    className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
                       trendRange === r
                         ? "bg-[#006689] text-[#FFFFFF]"
-                        : "text-[#44474E]"
+                        : "text-[#525866]"
                     }`}
                   >
                     {r}
@@ -528,93 +476,84 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
               </div>
             </div>
 
-            <div className="mt-4 h-[190px] rounded-2xl bg-[#F0F4F7] p-3">
+            <div className="mt-4 h-[170px]">
               {trendSeries.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart
                     data={trendSeries}
-                    margin={{ top: 10, right: 12, left: -24, bottom: 0 }}
+                    margin={{ top: 8, right: 8, left: -24, bottom: 0 }}
                   >
                     <CartesianGrid
                       strokeDasharray="3 3"
                       vertical={false}
-                      stroke="#DFE3E7"
+                      stroke="#E3E7EB"
                     />
                     <XAxis
                       dataKey="label"
-                      tick={{ fontSize: 11, fill: "#44474E" }}
+                      tick={{ fontSize: 11, fill: "#525866" }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ fontSize: 11, fill: "#44474E" }}
+                      tick={{ fontSize: 11, fill: "#525866" }}
                       axisLine={false}
                       tickLine={false}
                     />
                     <Tooltip
                       contentStyle={{
-                        borderRadius: "14px",
-                        border: "1px solid #DFE3E7",
+                        borderRadius: "8px",
+                        border: "1px solid #E3E7EB",
                         fontSize: "12px",
                       }}
                     />
                     <Line
                       type="monotone"
                       dataKey="value"
-                      stroke="#1B7F4C"
-                      strokeWidth={2.5}
-                      dot={{ r: 4, fill: "#1B7F4C" }}
+                      stroke="#006689"
+                      strokeWidth={2}
+                      dot={{ r: 3, fill: "#006689" }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex h-full items-center justify-center text-xs text-[#44474E]">
-                  Select a station to explore validated trends.
+                <div className="flex h-full items-center justify-center text-xs text-[#525866]">
+                  No trend data available.
                 </div>
               )}
             </div>
           </section>
 
-          {/* Nearby Station Status */}
-          <section className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
-            <h3 className="font-display text-base font-bold text-[#000000]">
-              Nearby Station Status
-            </h3>
-            <div className="mt-3.5 space-y-2.5">
-              {visibleStations.slice(0, 4).map((st) => {
-                const isLab = st.verificationStatus === "LAB_CONFIRMED";
-                return (
-                  <button
-                    key={st.stationId}
-                    type="button"
-                    onClick={() => setSelectedStationId(st.stationId)}
-                    className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3.5 text-left transition-colors cursor-pointer ${
-                      st.stationId === selectedStationId
-                        ? "bg-[#C2E8FF]/40 ring-1 ring-[#006689]"
-                        : "bg-[#F0F4F7] hover:bg-[#C2E8FF]/25"
-                    }`}
+          {/* Resolved Public Advisories */}
+          <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
+              Resolved Advisories
+            </h2>
+
+            <div className="mt-3 divide-y divide-[#E3E7EB]">
+              {advisories.length === 0 ? (
+                <p className="py-2 text-xs text-[#525866]">
+                  No resolved advisories.
+                </p>
+              ) : (
+                advisories.slice(0, 5).map((adv) => (
+                  <div
+                    key={adv.advisoryId}
+                    className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-[#000000]">
-                        {st.name}
+                      <p className="text-xs font-medium text-[#0A0A0A]">
+                        {adv.stationName}
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] text-[#44474E]">
-                        {st.localizedSummary ||
-                          `${st.villageOrWard} · ${formatLabel(st.safetyBanner)}`}
+                      <p className="mt-0.5 text-xs text-[#525866]">
+                        {adv.publicAdvisorySummary}
                       </p>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                        isLab
-                          ? "bg-[#D8F3E5] text-[#0D4A2B]"
-                          : "bg-[#E6DEFF] text-[#1C1736]"
-                      }`}
-                    >
-                      {isLab ? "Lab-Confirmed" : "AI-Predicted"}
+                    <span className="shrink-0 text-[11px] text-[#525866] tabular-telemetry">
+                      {formatRelativeTime(adv.resolvedAt)}
                     </span>
-                  </button>
-                );
-              })}
+                  </div>
+                ))
+              )}
             </div>
           </section>
         </div>
