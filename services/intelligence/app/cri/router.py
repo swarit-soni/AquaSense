@@ -55,9 +55,12 @@ def evaluate_station_risk(
         telemetry_timestamp=payload.telemetryTimestamp,
     )
     if should_enqueue_s2:
+        use_upstream = payload.stationProfile is None and payload.latestReadings is None
         background_tasks.add_task(
             cri_container.system2.execute_deep_analysis,
             assessment.assessmentId,
+            station_profile=payload.stationProfile,
+            use_upstream=use_upstream,
         )
     return assessment
 
@@ -191,12 +194,16 @@ def request_deep_analysis(
     payload: RequestDeepAnalysisRequest | None = None,
 ) -> DeepAnalysisJobStatus:
     job_status, pending = cri_container.risk_service.request_deep_analysis(assessment_id)
+    use_upstream = not bool(
+        payload and (payload.neighborStations or payload.neighborReadingsByStation)
+    )
     background_tasks.add_task(
         cri_container.system2.execute_deep_analysis,
         assessment_id,
         pending.enrichmentId,
         payload.neighborStations if payload else None,
         payload.neighborReadingsByStation if payload else None,
+        use_upstream=use_upstream,
     )
     return job_status
 
