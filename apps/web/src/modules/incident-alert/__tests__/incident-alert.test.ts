@@ -624,7 +624,7 @@ describe("Incident & Alert Management v2.0", () => {
     expect(resolved.status).toBe(IncidentStatus.RESOLVED);
     expect(resolved.resolvedByUserId).toBe(ctx.operatorUserId);
 
-    // 7. listIncidents works for Water Manager
+    // 7. listIncidents works for Water Manager and for Plant Operator without stationId
     const allIncidents = await listIncidents({
       actorSessionToken: ctx.managerToken,
       stationId: ctx.schoolStationId,
@@ -633,6 +633,12 @@ describe("Incident & Alert Management v2.0", () => {
     expect(allIncidents[0].treatmentActionCount).toBe(1);
     expect(allIncidents[0].escalationCount).toBe(1);
     expect(allIncidents[0].labReferenceNumber).toBe("BIS-KA-2026-0091");
+
+    const operatorIncidents = await listIncidents({
+      actorSessionToken: ctx.operatorToken,
+    });
+    expect(operatorIncidents).toHaveLength(1);
+    expect(operatorIncidents[0].stationId).toBe(ctx.schoolStationId);
   });
 
   it("escalates unacknowledged CRITICAL incidents past SLA timeout idempotently", async () => {

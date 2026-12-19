@@ -2,13 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  AlertCircle,
   CheckCircle2,
   FlaskConical,
   Plus,
   RefreshCw,
   School,
-  ShieldCheck,
+  ShieldAlert,
   Trash2,
 } from "lucide-react";
 import type { LabVerdict } from "@/lib/enums";
@@ -31,41 +30,29 @@ interface ParameterRow {
   unit: string;
   bisAcceptableLimit: string;
   bisPermissibleLimit: string;
-  bisHelper: string;
 }
 
 const DEFAULT_BIS_ROWS: ParameterRow[] = [
   {
-    parameterName: "Lab pH Value",
-    measuredValue: "6.35",
+    parameterName: "Turbidity",
+    measuredValue: "7.4",
+    unit: "NTU",
+    bisAcceptableLimit: "1",
+    bisPermissibleLimit: "5",
+  },
+  {
+    parameterName: "pH",
+    measuredValue: "6.1",
     unit: "pH",
     bisAcceptableLimit: "6.5",
     bisPermissibleLimit: "8.5",
-    bisHelper: "BIS Acceptable: 6.5 – 8.5",
   },
   {
-    parameterName: "Lab Turbidity (NTU)",
-    measuredValue: "5.4",
-    unit: "NTU",
-    bisAcceptableLimit: "1.0",
-    bisPermissibleLimit: "5.0",
-    bisHelper: "BIS Acceptable: 1.0 · Permissible: 5.0 NTU",
-  },
-  {
-    parameterName: "Total Coliform (MPN / 100 mL)",
-    measuredValue: "18",
-    unit: "MPN/100mL",
-    bisAcceptableLimit: "0",
-    bisPermissibleLimit: "0",
-    bisHelper: "BIS Requirement: Shall not be detectable (0)",
-  },
-  {
-    parameterName: "Free Residual Chlorine (mg/L)",
+    parameterName: "Residual Free Chlorine",
     measuredValue: "0.05",
     unit: "mg/L",
     bisAcceptableLimit: "0.2",
     bisPermissibleLimit: "1.0",
-    bisHelper: "BIS Minimum: 0.2 mg/L (0.5 mg/L viral protection)",
   },
 ];
 
@@ -73,14 +60,16 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
   const [queue, setQueue] = useState<LabQueueItemDto[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState<LabVerdict | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
 
+  // Outcome Form State
+  const [verdict, setVerdict] = useState<LabVerdict>("LAB_CONFIRMED");
   const [labReferenceNumber, setLabReferenceNumber] = useState(
-    `SMP-DL-${String(Math.floor(1000 + Math.random() * 9000))}`,
+    `BIS-LAB-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`,
   );
   const [summaryNotes, setSummaryNotes] = useState("");
   const [paramRows, setParamRows] = useState<ParameterRow[]>(DEFAULT_BIS_ROWS);
@@ -89,8 +78,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
     setLoading(true);
     try {
       const res = await apiFetch<
-        | LabQueueItemDto[]
-        | { queue?: LabQueueItemDto[]; requests?: LabQueueItemDto[] }
+        LabQueueItemDto[] | { queue?: LabQueueItemDto[]; requests?: LabQueueItemDto[] }
       >("/api/v1/lab/queue", {}, token);
       const list = (
         Array.isArray(res) ? res : (res.queue ?? res.requests ?? [])
@@ -138,12 +126,11 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
     setParamRows((prev) => [
       ...prev,
       {
-        parameterName: "Ammonia-Nitrogen (mg/L)",
-        measuredValue: "0.5",
+        parameterName: "",
+        measuredValue: "",
         unit: "mg/L",
-        bisAcceptableLimit: "0.5",
+        bisAcceptableLimit: "",
         bisPermissibleLimit: "",
-        bisHelper: "BIS Acceptable: 0.5 mg/L",
       },
     ]);
   }
@@ -152,7 +139,8 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
     setParamRows((prev) => prev.filter((_, i) => i !== idx));
   }
 
-  async function submitVerdict(verdict: LabVerdict) {
+  async function handleSubmitOutcome(e: React.FormEvent) {
+    e.preventDefault();
     if (!selectedRequest) return;
 
     const parsedParams = paramRows
@@ -175,7 +163,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
       return;
     }
 
-    setSubmitting(verdict);
+    setSubmitting(true);
     setFeedback(null);
     try {
       await apiFetch(
@@ -197,7 +185,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
       );
       setSummaryNotes("");
       setLabReferenceNumber(
-        `SMP-DL-${String(Math.floor(1000 + Math.random() * 9000))}`,
+        `BIS-LAB-${new Date().getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`,
       );
       setFeedback({
         type: "success",
@@ -213,48 +201,40 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
             : "Failed to record BIS IS 10500 lab outcome",
       });
     } finally {
-      setSubmitting(null);
+      setSubmitting(false);
     }
   }
 
   return (
-    <div className="space-y-6">
-      {/* Stitch Lab Workspace Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#DFE3E7] pb-5">
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#FFFFFF] px-6 py-5">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#000000]">
-            Lab Technician Workspace
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6DEFF] px-3 py-1 text-xs font-semibold text-[#1C1736]">
+            <FlaskConical className="h-3.5 w-3.5" />
+            District / Sub-Divisional Water Testing Lab
+          </span>
+          <h1 className="mt-1.5 text-xl font-bold text-[#0B131E]">
+            Prioritized BIS IS 10500 Confirmatory Queue
           </h1>
-          <p className="mt-1 text-xs text-[#44474E]">
-            District Water Testing Laboratory · BIS IS 10500:2012 Confirmatory
-            Verification Queue
-          </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6DEFF] px-3.5 py-1.5 text-xs font-semibold text-[#1C1736]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            NABL Accredited Protocol
-          </span>
-          <button
-            type="button"
-            onClick={() => void fetchQueue()}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-semibold text-[#000000] hover:bg-[#E6DEFF]/60 transition-colors cursor-pointer"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-            />
-            Refresh
-          </button>
-        </div>
-      </header>
+        <button
+          type="button"
+          onClick={() => void fetchQueue()}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#E6DEFF] hover:text-[#1C1736] transition-colors cursor-pointer"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          Refresh Queue
+        </button>
+      </div>
 
       {feedback && (
         <div
-          className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs font-semibold ${
+          className={`flex items-center justify-between rounded-2xl px-4 py-3 text-xs font-semibold ${
             feedback.type === "success"
-              ? "border-[#D8F3E5] bg-[#D8F3E5] text-[#0D4A2B]"
-              : "border-[#FFDAD6] bg-[#FFDAD6] text-[#410002]"
+              ? "bg-[#D8F3E5] text-[#0D4A2B]"
+              : "bg-[#FFDAD6] text-[#410002]"
           }`}
         >
           <span>{feedback.text}</span>
@@ -268,32 +248,22 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
         </div>
       )}
 
-      {/* 5/7 Split Workspace */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left 5 Cols: Open Alerts Queue */}
-        <section className="space-y-3 lg:col-span-5">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="font-display text-sm font-bold text-[#000000]">
-              Open Alerts Queue ({queue.length})
-            </h2>
-            <span className="text-xs text-[#44474E]">
-              Sorted by Risk & Priority
-            </span>
-          </div>
-
+        {/* Left: Prioritized Chemist Queue */}
+        <div className="space-y-3 lg:col-span-5">
           {loading && queue.length === 0 ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6 text-center text-sm text-[#44474E]">
+            <div className="rounded-3xl bg-[#FFFFFF] p-6 text-center text-sm text-[#3E4C5E]">
               Loading prioritized lab requests...
             </div>
           ) : queue.length === 0 ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-8 text-center">
+            <div className="rounded-3xl bg-[#FFFFFF] p-8 text-center">
               <CheckCircle2 className="mx-auto h-8 w-8 text-[#1B7F4C]" />
-              <p className="mt-2 font-display text-sm font-bold text-[#000000]">
+              <p className="mt-2 text-sm font-bold text-[#0B131E]">
                 Lab Queue is Empty
               </p>
-              <p className="mt-1 text-xs text-[#44474E]">
-                Request lab testing from the <strong>Operator Console</strong>{" "}
-                or trigger a contamination scenario in the left rail.
+              <p className="mt-1 text-xs text-[#3E4C5E]">
+                Request lab verification from the <strong>Operator</strong> tab
+                or trigger a contamination scenario above.
               </p>
             </div>
           ) : (
@@ -305,188 +275,250 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   key={req.requestId}
                   type="button"
                   onClick={() => setSelectedId(req.requestId)}
-                  className={`w-full rounded-3xl border p-4 text-left transition-all cursor-pointer ${
+                  className={`w-full rounded-3xl p-4 text-left transition-all cursor-pointer ${
                     isSelected
-                      ? "border-[#006689] bg-[#FFFFFF] ring-2 ring-[#C2E8FF]"
-                      : "border-[#DFE3E7] bg-[#FFFFFF] hover:border-[#006689]/50"
+                      ? "bg-[#FFFFFF]"
+                      : "bg-[#FFFFFF]"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-telemetry ${riskStyle.bg} ${riskStyle.fg}`}
-                      >
-                        P{Math.max(1, Math.min(3, Math.ceil((100 - req.priorityScore) / 30)))} ·{" "}
-                        {req.riskLevel}
-                      </span>
-                      {req.isPrioritySite && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#FFDAD6] px-2.5 py-0.5 text-[11px] font-bold text-[#410002]">
-                          <School className="h-3 w-3" />
-                          Priority Site · School
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-full bg-[#006689] px-2.5 py-0.5 text-[10px] font-bold text-[#FFFFFF] tabular-telemetry">
+                          Priority {Math.round(req.priorityScore)}
                         </span>
-                      )}
+                        {req.isPrioritySite && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[10px] font-bold text-[#78350F]">
+                            <School className="h-3 w-3" />
+                            School / Anganwadi Priority
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="mt-1.5 truncate text-sm font-bold text-[#0B131E]">
+                        {req.stationName}
+                      </h3>
                     </div>
-                    <span className="font-mono text-[11px] text-[#44474E]">
-                      {formatRelativeTime(req.flaggedAt)}
+
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${riskStyle.bg} ${riskStyle.fg}`}
+                    >
+                      {req.riskLevel}
                     </span>
                   </div>
 
-                  <h3 className="mt-2.5 font-display text-sm font-bold text-[#000000]">
-                    {req.stationName}
-                  </h3>
-                  <p className="mt-0.5 text-xs text-[#44474E] tabular-telemetry">
-                    Priority Score: {Math.round(req.priorityScore)} ·{" "}
-                    {formatLabel(req.status)}
-                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {(req.recommendedTests ?? []).map((t, i) => (
+                      <span
+                        key={i}
+                        className="rounded-full bg-[#E6DEFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1C1736]"
+                      >
+                        {t}
+                      </span>
+                    ))}
+                  </div>
 
-                  {/* Inset Recommended Tests Box */}
-                  <div className="mt-3 rounded-2xl bg-[#F0F4F7] p-3">
-                    <p className="text-[11px] font-bold text-[#000000]">
-                      Recommended Tests:
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#44474E]">
-                      {(req.recommendedTests ?? []).length > 0
-                        ? req.recommendedTests.join(", ")
-                        : "Total Coliform MPN, Turbidity, Free Residual Chlorine"}
-                    </p>
+                  <div className="mt-3 flex items-center justify-between text-[11px] text-[#3E4C5E] tabular-telemetry">
+                    <span>Status: {formatLabel(req.status)}</span>
+                    <span>Flagged {formatRelativeTime(req.flaggedAt)}</span>
                   </div>
                 </button>
               );
             })
           )}
-        </section>
+        </div>
 
-        {/* Right 7 Cols: Structured BIS IS 10500:2012 Entry Card */}
-        <section className="lg:col-span-7">
+        {/* Right: BIS IS 10500 Confirmatory Outcome Form */}
+        <div className="lg:col-span-7">
           {selectedRequest ? (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#DFE3E7] pb-4">
+            <form
+              onSubmit={(e) => void handleSubmitOutcome(e)}
+              className="rounded-3xl bg-[#FFFFFF] p-6"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-2 pb-4">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-[#E6DEFF] px-3 py-0.5 text-xs font-semibold text-[#1C1736]">
-                      BIS IS 10500:2012 Entry
-                    </span>
-                    <input
-                      type="text"
-                      value={labReferenceNumber}
-                      onChange={(e) => setLabReferenceNumber(e.target.value)}
-                      aria-label="Sample Reference Number"
-                      className="rounded-full border border-[#DFE3E7] bg-[#F0F4F7] px-3 py-0.5 font-mono text-xs font-semibold text-[#000000] outline-none focus:border-[#006689]"
-                    />
-                  </div>
-                  <h2 className="mt-2 font-display text-xl font-bold text-[#000000]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#605A7D]">
+                    Record Formal BIS IS 10500 Verdict
+                  </p>
+                  <h2 className="mt-1 text-lg font-bold text-[#0B131E]">
                     {selectedRequest.stationName}
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#44474E] tabular-telemetry">
-                    Linked Incident: {selectedRequest.incidentId.slice(0, 12)} ·
-                    Flagged {formatRelativeTime(selectedRequest.flaggedAt)}
-                  </p>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={addRow}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#F0F4F7] px-3 py-1.5 text-xs font-semibold text-[#006689] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Add Parameter
-                </button>
+                <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-semibold text-[#3E4C5E]">
+                  {formatLabel(selectedRequest.status)}
+                </span>
               </div>
 
-              {/* 2-Column Parameter Input Grid */}
-              <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {paramRows.map((row, idx) => (
-                  <div key={idx} className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
+              {/* Verdict Segmented Toggle */}
+              <div className="mt-5">
+                <label className="mb-2 block text-xs font-bold text-[#3E4C5E]">
+                  Confirmatory Lab Verdict
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setVerdict("LAB_CONFIRMED")}
+                    className={`flex items-center justify-center gap-2 rounded-2xl p-3.5 text-xs font-bold transition-colors cursor-pointer ${
+                      verdict === "LAB_CONFIRMED"
+                        ? "bg-[#FFDAD6] text-[#410002]"
+                        : "bg-[#F1F5F9] text-[#3E4C5E]"
+                    }`}
+                  >
+                    <ShieldAlert className="h-4 w-4" />
+                    LAB_CONFIRMED (Contamination)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVerdict("FALSE_ALARM")}
+                    className={`flex items-center justify-center gap-2 rounded-2xl p-3.5 text-xs font-bold transition-colors cursor-pointer ${
+                      verdict === "FALSE_ALARM"
+                        ? "bg-[#D8F3E5] text-[#0D4A2B]"
+                        : "bg-[#F1F5F9] text-[#3E4C5E]"
+                    }`}
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    FALSE_ALARM (Within BIS Limits)
+                  </button>
+                </div>
+              </div>
+
+              {/* Lab Reference Number */}
+              <div className="mt-4">
+                <label className="mb-1.5 block text-xs font-bold text-[#3E4C5E]">
+                  Lab Reference / Report Number
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={labReferenceNumber}
+                  onChange={(e) => setLabReferenceNumber(e.target.value)}
+                  className="w-full rounded-full bg-[#F1F5F9] px-4 py-2 text-sm font-medium text-[#0B131E] tabular-telemetry outline-none focus:bg-[#FFFFFF]"
+                />
+              </div>
+
+              {/* BIS Parameter Results Table */}
+              <div className="mt-5">
+                <div className="mb-2 flex items-center justify-between">
+                  <label className="text-xs font-bold text-[#3E4C5E]">
+                    BIS IS 10500 Parameter Measurements
+                  </label>
+                  <button
+                    type="button"
+                    onClick={addRow}
+                    className="inline-flex items-center gap-1 rounded-full bg-[#C2E8FF] px-3 py-1 text-[11px] font-bold text-[#001E2B] hover:bg-[#006689] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Add Parameter
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  {paramRows.map((row, idx) => (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-12 items-center gap-2 rounded-2xl bg-[#F1F5F9] p-2.5"
+                    >
                       <input
                         type="text"
+                        placeholder="Parameter"
                         value={row.parameterName}
                         onChange={(e) =>
                           updateRow(idx, "parameterName", e.target.value)
                         }
-                        className="w-full bg-transparent text-xs font-bold text-[#000000] outline-none"
+                        className="col-span-4 rounded-xl bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#0B131E] outline-none"
                       />
-                      {paramRows.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => removeRow(idx)}
-                          title="Remove parameter"
-                          className="text-[#44474E] hover:text-[#BA1A1A] cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
+                      <input
+                        type="number"
+                        step="any"
+                        placeholder="Measured"
+                        value={row.measuredValue}
+                        onChange={(e) =>
+                          updateRow(idx, "measuredValue", e.target.value)
+                        }
+                        className="col-span-2 rounded-xl bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#0B131E] tabular-telemetry outline-none"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Unit"
+                        value={row.unit}
+                        onChange={(e) => updateRow(idx, "unit", e.target.value)}
+                        className="col-span-2 rounded-xl bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#0B131E] outline-none"
+                      />
+                      <input
+                        type="number"
+                        step="any"
+                        placeholder="BIS Acc."
+                        value={row.bisAcceptableLimit}
+                        onChange={(e) =>
+                          updateRow(idx, "bisAcceptableLimit", e.target.value)
+                        }
+                        className="col-span-2 rounded-xl bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#0B131E] tabular-telemetry outline-none"
+                      />
+                      <div className="col-span-2 flex items-center justify-end gap-1">
+                        <input
+                          type="number"
+                          step="any"
+                          placeholder="Perm."
+                          value={row.bisPermissibleLimit}
+                          onChange={(e) =>
+                            updateRow(
+                              idx,
+                              "bisPermissibleLimit",
+                              e.target.value,
+                            )
+                          }
+                          className="w-full rounded-xl bg-[#FFFFFF] px-2 py-1.5 text-xs text-[#0B131E] tabular-telemetry outline-none"
+                        />
+                        {paramRows.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeRow(idx)}
+                            className="rounded-full p-1 text-[#3E4C5E] hover:bg-[#FFDAD6] hover:text-[#410002] cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <input
-                      type="number"
-                      step="any"
-                      value={row.measuredValue}
-                      onChange={(e) =>
-                        updateRow(idx, "measuredValue", e.target.value)
-                      }
-                      className="w-full rounded-xl border border-[#DFE3E7] bg-[#F0F4F7] px-3.5 py-2.5 text-sm font-semibold text-[#000000] tabular-telemetry outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
-                    />
-                    <p className="text-[11px] text-[#44474E]">
-                      {row.bisHelper ||
-                        `BIS Limit: ${row.bisAcceptableLimit} ${row.unit}`}
-                    </p>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
 
-              {/* Chemist Verification Notes */}
-              <div className="mt-5">
-                <label className="mb-1.5 block text-xs font-bold text-[#000000]">
-                  Chemist Verification Notes
+              {/* Chemist Notes */}
+              <div className="mt-4">
+                <label className="mb-1.5 block text-xs font-bold text-[#3E4C5E]">
+                  Confirmatory Chemist Summary Notes
                 </label>
                 <textarea
                   rows={3}
                   value={summaryNotes}
                   onChange={(e) => setSummaryNotes(e.target.value)}
-                  placeholder="Enter formal confirmatory observations, basin isolation recommendation, or false-alarm rationale..."
-                  className="w-full rounded-2xl border border-[#DFE3E7] bg-[#F0F4F7] px-4 py-3 text-xs text-[#000000] outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
+                  placeholder="Enter sample condition, BIS IS 10500 testing methodology, and verification observations..."
+                  className="w-full rounded-2xl bg-[#F1F5F9] px-4 py-2.5 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
                 />
               </div>
 
-              {/* Formal BIS IS 10500 Classification Footer */}
-              <div className="mt-5 rounded-2xl bg-[#F0F4F7] p-4">
-                <p className="text-xs font-bold text-[#000000]">
-                  Formal BIS IS 10500 Classification
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    disabled={submitting !== null}
-                    onClick={() => void submitVerdict("LAB_CONFIRMED")}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#BA1A1A]/40 bg-[#FFDAD6] px-5 py-2.5 text-xs font-bold text-[#410002] hover:bg-[#fcc7c1] transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <AlertCircle className="h-4 w-4 text-[#BA1A1A]" />
-                    {submitting === "LAB_CONFIRMED"
-                      ? "Submitting..."
-                      : "Classify as Lab-Confirmed Contamination"}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={submitting !== null}
-                    onClick={() => void submitVerdict("FALSE_ALARM")}
-                    className="inline-flex items-center gap-2 rounded-full border border-[#DFE3E7] bg-[#FFFFFF] px-5 py-2.5 text-xs font-bold text-[#006689] hover:bg-[#C2E8FF]/50 transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <FlaskConical className="h-4 w-4" />
-                    {submitting === "FALSE_ALARM"
-                      ? "Submitting..."
-                      : "Mark as False Alarm"}
-                  </button>
-                </div>
+              <div className="mt-5 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={
+                    submitting || selectedRequest.status === "COMPLETED"
+                  }
+                  className="inline-flex items-center gap-2 rounded-full bg-[#006689] px-6 py-2.5 text-sm font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <FlaskConical className="h-4 w-4" />
+                  {submitting
+                    ? "Recording Outcome..."
+                    : "Submit Formal BIS Lab Outcome"}
+                </button>
               </div>
-            </div>
+            </form>
           ) : (
-            <div className="rounded-3xl border border-[#DFE3E7] bg-[#FFFFFF] p-10 text-center text-sm text-[#44474E]">
-              Select a queued station alert on the left to record formal BIS IS
-              10500:2012 confirmatory results.
+            <div className="rounded-3xl bg-[#FFFFFF] p-8 text-center text-sm text-[#3E4C5E]">
+              Select a queued verification request to record BIS IS 10500 lab
+              results.
             </div>
           )}
-        </section>
+        </div>
       </div>
     </div>
   );

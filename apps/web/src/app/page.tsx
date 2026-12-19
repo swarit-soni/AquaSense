@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { LabQueueView } from "@/components/LabQueueView";
 import { OperatorView } from "@/components/OperatorView";
 import { PublicPortalView } from "@/components/PublicPortalView";
+import type { UiLanguage } from "@/components/i18n";
 import {
   apiFetch,
   type ActiveRoleTab,
@@ -20,6 +21,7 @@ export default function HomePage() {
   const [activeTab, setActiveTab] = useState<ActiveRoleTab>("PUBLIC");
   const [session, setSession] = useState<AuthSession | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [language, setLanguage] = useState<UiLanguage>("EN");
 
   // Restore demo session from sessionStorage if present
   useEffect(() => {
@@ -82,12 +84,17 @@ export default function HomePage() {
       activeTab={activeTab}
       onTabChange={setActiveTab}
       session={session}
+      language={language}
       onLoginSuccess={handleLoginSuccess}
       onLogout={handleLogout}
       onScenarioTriggered={handleScenarioTriggered}
     >
       {activeTab === "PUBLIC" && (
-        <PublicPortalView refreshTick={refreshTick} />
+        <PublicPortalView
+          refreshTick={refreshTick}
+          language={language}
+          onLanguageChange={setLanguage}
+        />
       )}
       {activeTab === "OPERATOR" && session && (
         <OperatorView token={session.sessionToken} refreshTick={refreshTick} />
