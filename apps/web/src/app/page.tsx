@@ -34,7 +34,7 @@ function getDefaultTabForRole(role: UserRole): ActiveRoleTab {
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<ActiveRoleTab>("PUBLIC");
   const [session, setSession] = useState<AuthSession | null>(null);
-  const [showLogin, setShowLogin] = useState(false);
+  const [showLogin, setShowLogin] = useState(true);
   const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
@@ -44,6 +44,8 @@ export default function HomePage() {
         const parsed = JSON.parse(raw) as AuthSession;
         if (parsed?.sessionToken && parsed?.user) {
           setSession(parsed);
+          setActiveTab(getDefaultTabForRole(parsed.user.role));
+          setShowLogin(false);
         }
       }
     } catch {
@@ -69,10 +71,15 @@ export default function HomePage() {
     setRefreshTick((t) => t + 1);
   }
 
+  function handleEnterPublic() {
+    setActiveTab("PUBLIC");
+    setShowLogin(false);
+  }
+
   async function handleLogout() {
     const token = session?.sessionToken;
     setSession(null);
-    setShowLogin(false);
+    setShowLogin(true);
     try {
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
@@ -98,7 +105,7 @@ export default function HomePage() {
       session={session}
       showLogin={showLogin}
       onOpenLogin={() => setShowLogin(true)}
-      onCloseLogin={() => setShowLogin(false)}
+      onEnterPublic={handleEnterPublic}
       onLoginSuccess={handleLoginSuccess}
       onLogout={handleLogout}
       onScenarioTriggered={() => setRefreshTick((t) => t + 1)}
