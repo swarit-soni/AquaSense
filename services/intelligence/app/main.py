@@ -11,6 +11,7 @@ from app.config import get_settings
 from app.cri.router import router as cri_router
 from app.cri.schemas import CRIError
 from app.llm.router import router as llm_router
+from app.stair.router import router as stair_router
 
 app = FastAPI(
     title="AquaSense Intelligence Sidecar",
@@ -48,3 +49,4 @@ def health_check() -> dict[str, object]:
 
 app.include_router(cri_router)
 app.include_router(llm_router)
+app.include_router(stair_router)

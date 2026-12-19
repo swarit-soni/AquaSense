@@ -591,6 +591,71 @@ class System2DeepAnalyzer:
             return "safety_floor_or_risk_downplay_detected"
         return None
 
+    def _retrieve_stair_context(
+        self,
+        assessment: RiskAssessmentDetail,
+    ) -> dict[str, Any]:
+        """Retrieve hierarchical BIS/CPHEEO SOP clauses & historical analogs via STAIR."""
+        try:
+            from app.stair.schemas import StairDocType, StairSearchRequest
+            from app.stair.tree_index import stair_retriever
+
+            dev_params = [
+                d.parameterCode.value
+                for d in assessment.parameterDeviations
+                if d.deviationDirection != DeviationDirection.NORMAL
+            ]
+            pat = assessment.detectedPatternType.value
+            query = (
+                f"Contamination pattern {pat.replace('_', ' ')} affecting "
+                f"{', '.join(dev_params) if dev_params else 'drinking water parameters'} "
+                "BIS IS 10500 SOP and historical breach episodes"
+            )
+            sop_res = stair_retriever.search(
+                StairSearchRequest(
+                    query=query,
+                    topK=2,
+                    beamWidth=3,
+                    docTypes=[StairDocType.REGULATORY_STANDARD, StairDocType.SOP_MANUAL],
+                    parameters=dev_params or None,
+                    patternType=pat if pat != "NONE" else None,
+                )
+            )
+            analog_res = stair_retriever.search(
+                StairSearchRequest(
+                    query=query,
+                    topK=2,
+                    beamWidth=3,
+                    docTypes=[StairDocType.HISTORICAL_EPISODE, StairDocType.LAB_BENCHMARK],
+                    parameters=dev_params or None,
+                    patternType=pat if pat != "NONE" else None,
+                )
+            )
+            return {
+                "sopClauses": [
+                    {
+                        "path": h.path,
+                        "title": h.title,
+                        "score": h.score,
+                        "summary": h.summary,
+                    }
+                    for h in sop_res.hits
+                ],
+                "historicalAnalogs": [
+                    {
+                        "path": h.path,
+                        "title": h.title,
+                        "score": h.score,
+                        "breachRate": h.metadata.get("breachRate"),
+                        "summary": h.summary,
+                    }
+                    for h in analog_res.hits
+                ],
+            }
+        except Exception as exc:
+            logger.debug("STAIR retrieval skipped in System-2: %s", exc)
+            return {"sopClauses": [], "historicalAnalogs": []}
+
     def _build_evidence_dossier(
         self,
         assessment: RiskAssessmentDetail,
@@ -632,6 +697,8 @@ class System2DeepAnalyzer:
             to_ts=assessment.telemetryTimestamp,
             station_id=assessment.stationId,
         )
+
+        stair_context = self._retrieve_stair_context(assessment)
 
         return {
             "system1ImmutableAssessment": {
@@ -688,6 +755,7 @@ class System2DeepAnalyzer:
                 }
                 for p in recurring[:5]
             ],
+            "stairGroundedContext": stair_context,
         }
 
     def _synthesize_with_gemini(
@@ -905,11 +973,28 @@ class System2DeepAnalyzer:
             refined_guidance = self._build_refined_sop_guidance(
                 assessment, correlated_ids, hypotheses
             )
+            stair_ctx = self._retrieve_stair_context(assessment)
+            stair_note = ""
+            if stair_ctx.get("sopClauses"):
+                top_sop = stair_ctx["sopClauses"][0]
+                stair_note = f" Grounded via STAIR SOP [{top_sop['path']}]."
+                if len(refined_guidance) < 3:
+                    refined_guidance.append(
+                        RecommendedAction(
+                            actionCategory=ActionCategory.SOURCE_INSPECTION,
+                            instruction=f"Follow STAIR SOP [{top_sop['path']}]: {top_sop['summary']}",
+                            priority=(
+                                RecommendationPriority.IMMEDIATE
+                                if assessment.riskLevel == RiskLevel.CRITICAL
+                                else RecommendationPriority.URGENT
+                            ),
+                        )
+                    )
             top_hyp = hypotheses[0].hypothesisCode if hypotheses else "UNDETERMINED"
             enriched_explanation = (
                 f"System-2 deep analysis for {assessment.stationCode} identified primary hypothesis "
                 f"{top_hyp} (likelihood {hypotheses[0].likelihoodScore:.2f}). "
-                f"{regional_summary}"
+                f"{regional_summary}{stair_note}"
             )
             model_tag = self.ANALYSIS_MODEL_TAG
 
