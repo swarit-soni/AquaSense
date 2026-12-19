@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Download, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -16,7 +16,6 @@ import {
   formatLabel,
   formatRelativeTime,
   getSafetyBannerStyle,
-  triggerFileDownload,
   type PublicParameterReadingDto,
   type PublicResolvedAdvisoryDto,
   type PublicStationCardDto,
@@ -85,8 +84,6 @@ const UI_COPY: Record<
   {
     searchPlaceholder: string;
     prioritySites: string;
-    measurementsCsv: string;
-    advisoriesJson: string;
     aiPredicted: string;
     labConfirmed: string;
     riskPrediction: string;
@@ -100,8 +97,6 @@ const UI_COPY: Record<
   EN: {
     searchPlaceholder: "Search station, ward, or school...",
     prioritySites: "Priority Sites",
-    measurementsCsv: "Measurements CSV",
-    advisoriesJson: "Advisories JSON",
     aiPredicted: "AI-Predicted",
     labConfirmed: "Lab-Confirmed",
     riskPrediction: "Risk Prediction:",
@@ -114,8 +109,6 @@ const UI_COPY: Record<
   HI: {
     searchPlaceholder: "स्टेशन, वार्ड या स्कूल खोजें...",
     prioritySites: "प्राथमिकता स्थल",
-    measurementsCsv: "माप CSV",
-    advisoriesJson: "सलाह JSON",
     aiPredicted: "एआई-पूर्वानुमानित",
     labConfirmed: "प्रयोगशाला-पुष्ट",
     riskPrediction: "जोखिम पूर्वानुमान:",
@@ -128,8 +121,6 @@ const UI_COPY: Record<
   MR: {
     searchPlaceholder: "स्टेशन, प्रभाग किंवा शाळा शोधा...",
     prioritySites: "प्राधान्य स्थळे",
-    measurementsCsv: "मोजमाप CSV",
-    advisoriesJson: "सूचना JSON",
     aiPredicted: "एआय-अंदाजित",
     labConfirmed: "प्रयोगशाळा-पुष्ट",
     riskPrediction: "धोका अंदाज:",
@@ -157,7 +148,6 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
 
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
-  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const fetchStationsAndAdvisories = useCallback(async () => {
@@ -235,46 +225,6 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     };
   }, [selectedStationId, language, refreshTick]);
 
-  async function handleDownload(
-    datasetType: "VALIDATED_MEASUREMENTS" | "RESOLVED_ADVISORIES",
-    format: "CSV" | "JSON",
-  ) {
-    const key = `${datasetType}-${format}`;
-    setDownloadingKey(key);
-    try {
-      const artifact = await apiFetch<{
-        fileName?: string;
-        contentPayload?: string;
-        payloadContent?: string;
-        data?: unknown;
-      }>("/api/v1/public/download", {
-        method: "POST",
-        body: JSON.stringify({
-          datasetType,
-          format,
-          ...(datasetType === "VALIDATED_MEASUREMENTS" && selectedStationId
-            ? { stationId: selectedStationId }
-            : {}),
-        }),
-      });
-
-      const content =
-        artifact.contentPayload ??
-        artifact.payloadContent ??
-        JSON.stringify(artifact.data ?? artifact, null, 2);
-      const fileName =
-        artifact.fileName ??
-        `aquasense-${datasetType.toLowerCase()}.${format.toLowerCase()}`;
-      triggerFileDownload(content, fileName, format);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to download dataset",
-      );
-    } finally {
-      setDownloadingKey(null);
-    }
-  }
-
   const visibleStations = priorityOnly
     ? stations.filter((s) => s.isPrioritySite)
     : stations;
@@ -294,77 +244,52 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
 
   return (
     <div className="space-y-5">
-      {/* Toolbar: Search, Filter, Language, Downloads */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="relative min-w-[220px] flex-1 max-w-sm">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#525866]" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={copy.searchPlaceholder}
-              className="w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#0A0A0A] placeholder:text-[#525866] outline-none focus:border-[#006689]"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setPriorityOnly((p) => !p)}
-            className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
-              priorityOnly
-                ? "border-[#006689] bg-[#E3F3FC] text-[#001E2B]"
-                : "border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A]"
-            }`}
-          >
-            {copy.prioritySites}
-          </button>
-
-          <div className="inline-flex rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-0.5">
-            {(
-              [
-                { code: "EN", label: "EN" },
-                { code: "HI", label: "हिन्दी" },
-                { code: "MR", label: "मराठी" },
-              ] as const
-            ).map((lang) => (
-              <button
-                key={lang.code}
-                type="button"
-                onClick={() => setLanguage(lang.code)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                  language === lang.code
-                    ? "bg-[#006689] text-[#FFFFFF]"
-                    : "text-[#525866] hover:text-[#0A0A0A]"
-                }`}
-              >
-                {lang.label}
-              </button>
-            ))}
-          </div>
+      {/* Toolbar: Search, Filter, Language */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[220px] flex-1 max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#525866]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={copy.searchPlaceholder}
+            className="w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#0A0A0A] placeholder:text-[#525866] outline-none focus:border-[#006689]"
+          />
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={downloadingKey !== null}
-            onClick={() =>
-              void handleDownload("VALIDATED_MEASUREMENTS", "CSV")
-            }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            {copy.measurementsCsv}
-          </button>
-          <button
-            type="button"
-            disabled={downloadingKey !== null}
-            onClick={() => void handleDownload("RESOLVED_ADVISORIES", "JSON")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            {copy.advisoriesJson}
-          </button>
+        <button
+          type="button"
+          onClick={() => setPriorityOnly((p) => !p)}
+          className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+            priorityOnly
+              ? "border-[#006689] bg-[#E3F3FC] text-[#001E2B]"
+              : "border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A]"
+          }`}
+        >
+          {copy.prioritySites}
+        </button>
+
+        <div className="ml-auto inline-flex rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-0.5">
+          {(
+            [
+              { code: "EN", label: "EN" },
+              { code: "HI", label: "हिन्दी" },
+              { code: "MR", label: "मराठी" },
+            ] as const
+          ).map((lang) => (
+            <button
+              key={lang.code}
+              type="button"
+              onClick={() => setLanguage(lang.code)}
+              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                language === lang.code
+                  ? "bg-[#006689] text-[#FFFFFF]"
+                  : "text-[#525866] hover:text-[#0A0A0A]"
+              }`}
+            >
+              {lang.label}
+            </button>
+          ))}
         </div>
       </div>
 
