@@ -281,7 +281,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
         <button
           type="button"
           onClick={() => void fetchIncidents()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] hover:text-[#001E2B] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] hover:text-[#001E2B] transition-colors cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh Queue
@@ -364,7 +364,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-[#EEF2F6] px-2.5 py-0.5 text-[11px] font-semibold text-[#0B131E]">
+                    <span className="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#0B131E]">
                       {formatLabel(inc.status)}
                     </span>
                     <span
@@ -424,7 +424,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 tabular-telemetry">
-                    <div className="rounded-2xl bg-[#EEF2F6] px-3.5 py-2 text-right">
+                    <div className="rounded-2xl bg-[#F1F5F9] px-3.5 py-2 text-right">
                       <p className="text-[10px] font-semibold uppercase text-[#3E4C5E]">
                         Confidence
                       </p>
@@ -451,7 +451,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                   </div>
                 </div>
 
-                <p className="mt-3 rounded-2xl bg-[#EEF2F6] p-4 text-sm leading-relaxed text-[#0B131E]">
+                <p className="mt-3 rounded-2xl bg-[#F1F5F9] p-4 text-sm leading-relaxed text-[#0B131E]">
                   {activeIncident.plainLanguageSummary}
                 </p>
 
@@ -502,7 +502,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                           value={ackNote}
                           onChange={(e) => setAckNote(e.target.value)}
                           placeholder="Optional acknowledgement note..."
-                          className="rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs text-[#0B131E] outline-none"
+                          className="rounded-full bg-[#F1F5F9] px-3.5 py-2 text-xs text-[#0B131E] outline-none"
                         />
                         <button
                           type="button"
@@ -560,7 +560,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                     onSubmit={(e) =>
                       void handleResolve(e, activeIncident.incidentId)
                     }
-                    className="mt-4 space-y-3 rounded-2xl bg-[#EEF2F6] p-4"
+                    className="mt-4 space-y-3 rounded-2xl bg-[#F1F5F9] p-4"
                   >
                     <h4 className="text-xs font-bold text-[#001E2B]">
                       Resolve Incident & Publish Citizen Advisory Summary
@@ -682,7 +682,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                                 {hyp.supportingEvidence.map((ev, i) => (
                                   <li
                                     key={i}
-                                    className="rounded-full bg-[#EEF2F6] px-2.5 py-0.5 text-[11px] text-[#3E4C5E]"
+                                    className="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] text-[#3E4C5E]"
                                   >
                                     {ev}
                                   </li>
@@ -720,7 +720,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                           e.target.value as TreatmentActionCategory,
                         )
                       }
-                      className="rounded-full bg-[#EEF2F6] px-4 py-2 text-xs font-semibold text-[#0B131E] outline-none"
+                      className="rounded-full bg-[#F1F5F9] px-4 py-2 text-xs font-semibold text-[#0B131E] outline-none"
                     >
                       {ACTION_CATEGORIES.map((c) => (
                         <option key={c.value} value={c.value}>
@@ -735,7 +735,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                       value={actionDescription}
                       onChange={(e) => setActionDescription(e.target.value)}
                       placeholder="Describe dosing adjustment, valve isolation, or intake flushing..."
-                      className="flex-1 rounded-full bg-[#EEF2F6] px-4 py-2 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
+                      className="flex-1 rounded-full bg-[#F1F5F9] px-4 py-2 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
                     />
 
                     <button
@@ -757,7 +757,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                         {activeIncident.treatmentActions.map((act) => (
                           <div
                             key={act.actionId}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#EEF2F6] px-3.5 py-2.5 text-xs"
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F1F5F9] px-3.5 py-2.5 text-xs"
                           >
                             <div>
                               <span className="mr-2 rounded-full bg-[#C2E8FF] px-2 py-0.5 text-[10px] font-bold text-[#001E2B]">

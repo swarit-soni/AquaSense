@@ -121,7 +121,7 @@ function ParameterGaugeCard({
           : "Reference telemetry";
 
   return (
-    <div className="rounded-2xl bg-[#EEF2F6] p-4">
+    <div className="rounded-2xl bg-[#F1F5F9] p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-[#3E4C5E]">
@@ -144,7 +144,7 @@ function ParameterGaugeCard({
       </div>
 
       {/* High-Contrast Tonal Progress Bar */}
-      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#DCE6F0]">
+      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E4EEF6]">
         <div
           className={`h-full rounded-full transition-all ${style.bar}`}
           style={{ width: `${pct}%` }}
@@ -328,7 +328,7 @@ export function PublicPortalView({
 
           {/* Language Pill Toggle (EN / HI) */}
           <div className="flex items-center gap-2 self-start lg:self-center">
-            <div className="inline-flex rounded-full bg-[#E3EAF1] p-1">
+            <div className="inline-flex rounded-full bg-[#F1F5F9] p-1">
               {(["EN", "HI"] as const).map((lang) => (
                 <button
                   key={lang}
@@ -360,7 +360,7 @@ export function PublicPortalView({
                   ? "स्टेशन, जिला या गाँव खोजें..."
                   : "Search by station name, district, village, or code..."
               }
-              className="w-full rounded-full bg-[#EEF2F6] py-2.5 pl-11 pr-4 text-sm text-[#0B131E] placeholder:text-[#3E4C5E] outline-none focus:bg-[#E3EAF1]"
+              className="w-full rounded-full bg-[#F1F5F9] py-2.5 pl-11 pr-4 text-sm text-[#0B131E] placeholder:text-[#3E4C5E] outline-none focus:bg-[#F1F5F9]"
             />
           </div>
 
@@ -370,7 +370,7 @@ export function PublicPortalView({
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
               priorityOnly
                 ? "bg-[#CFEAFC] text-[#001E2B]"
-                : "bg-[#EEF2F6] text-[#3E4C5E] hover:bg-[#E3EAF1] hover:text-[#0B131E]"
+                : "bg-[#F1F5F9] text-[#3E4C5E] hover:bg-[#F1F5F9] hover:text-[#0B131E]"
             }`}
           >
             <School className="h-3.5 w-3.5" />
@@ -387,7 +387,7 @@ export function PublicPortalView({
               onClick={() =>
                 void handleDownload("VALIDATED_MEASUREMENTS", "CSV")
               }
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs font-semibold text-[#005C7A] hover:bg-[#CFEAFC] transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-3.5 py-2 text-xs font-semibold text-[#005C7A] hover:bg-[#CFEAFC] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
               {isHi ? "रीडिंग्स CSV" : "Readings CSV"}
@@ -398,7 +398,7 @@ export function PublicPortalView({
               onClick={() =>
                 void handleDownload("VALIDATED_MEASUREMENTS", "JSON")
               }
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs font-semibold text-[#005C7A] hover:bg-[#CFEAFC] transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-3.5 py-2 text-xs font-semibold text-[#005C7A] hover:bg-[#CFEAFC] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
               {isHi ? "रीडिंग्स JSON" : "Readings JSON"}
@@ -407,7 +407,7 @@ export function PublicPortalView({
               type="button"
               disabled={downloadingKey !== null}
               onClick={() => void handleDownload("RESOLVED_ADVISORIES", "CSV")}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs font-semibold text-[#534D70] hover:bg-[#E3DCFA] transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-3.5 py-2 text-xs font-semibold text-[#534D70] hover:bg-[#E3DCFA] transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
               {isHi ? "सलाह CSV" : "Advisories CSV"}
@@ -458,8 +458,8 @@ export function PublicPortalView({
                   onClick={() => setSelectedStationId(station.stationId)}
                   className={`w-full rounded-3xl p-4 text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? "bg-[#DCEEFB]"
-                      : "bg-[#FFFFFF] hover:bg-[#F6F9FC]"
+                      ? "bg-[#E8F4FD]"
+                      : "bg-[#FFFFFF] hover:bg-[#F8FAFC]"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -519,7 +519,7 @@ export function PublicPortalView({
                     )}
 
                     {station.confidenceBand && (
-                      <span className="rounded-full bg-[#E3EAF1] px-2.5 py-0.5 text-[11px] font-semibold text-[#3E4C5E]">
+                      <span className="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-[11px] font-semibold text-[#3E4C5E]">
                         {isHi ? "विश्वसनीयता:" : "Confidence:"}{" "}
                         {translateConfidence(station.confidenceBand, language)}
                       </span>
@@ -609,7 +609,7 @@ export function PublicPortalView({
 
                     {/* Public Guidance & Risk Prediction Callout */}
                     {(guidanceText || selectedOverview.riskPrediction) && (
-                      <div className="mt-4 rounded-2xl bg-[#EEF2F6] p-4">
+                      <div className="mt-4 rounded-2xl bg-[#F1F5F9] p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#001E2B]">
                             <AlertTriangle className="h-4 w-4 text-[#005C7A]" />
@@ -667,7 +667,7 @@ export function PublicPortalView({
                       </div>
 
                       {selectedOverview.latestReadings.length === 0 ? (
-                        <div className="rounded-2xl bg-[#EEF2F6] p-6 text-center text-sm text-[#3E4C5E]">
+                        <div className="rounded-2xl bg-[#F1F5F9] p-6 text-center text-sm text-[#3E4C5E]">
                           {isHi
                             ? "इस स्टेशन के लिए अभी कोई सत्यापित रीडिंग उपलब्ध नहीं है।"
                             : "No validated readings available yet for this station."}
@@ -713,13 +713,13 @@ export function PublicPortalView({
                 : "Historical water safety advisories verified and closed by water authorities."}
             </p>
           </div>
-          <span className="rounded-full bg-[#EEF2F6] px-3 py-1 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
+          <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
             {isHi ? `${advisories.length} निराकृत` : `${advisories.length} resolved`}
           </span>
         </div>
 
         {advisories.length === 0 ? (
-          <p className="mt-4 rounded-2xl bg-[#EEF2F6] p-4 text-sm text-[#3E4C5E]">
+          <p className="mt-4 rounded-2xl bg-[#F1F5F9] p-4 text-sm text-[#3E4C5E]">
             {isHi
               ? "अभी तक कोई निराकृत सार्वजनिक जल सलाह दर्ज नहीं है।"
               : "No resolved public advisories recorded yet."}
@@ -734,7 +734,7 @@ export function PublicPortalView({
               return (
                 <div
                   key={adv.advisoryId}
-                  className="rounded-2xl bg-[#EEF2F6] p-4"
+                  className="rounded-2xl bg-[#F1F5F9] p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-sm font-bold text-[#0B131E]">

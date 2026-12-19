@@ -238,13 +238,13 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-[#EEF2F6] text-[#0B131E]">
+    <div className="min-h-screen bg-[#F7F9FB] text-[#0B131E]">
       {/* Minimal Borderless Top App Bar */}
       <header className="sticky top-0 z-30 bg-[#FFFFFF]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Brand Emblem */}
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EEF2F6] p-1">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F1F5F9] p-1">
               <img
                 src="/aquasense-logo.svg"
                 alt="AquaSense iconmark"
@@ -266,7 +266,7 @@ export function AppShell({
           {/* Tonal Segmented Role Tabs */}
           <nav
             aria-label="AquaSense Role Workspaces"
-            className="flex flex-wrap items-center gap-1 rounded-full bg-[#E3EAF1] p-1"
+            className="flex flex-wrap items-center gap-1 rounded-full bg-[#F1F5F9] p-1"
           >
             {ROLE_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -296,7 +296,7 @@ export function AppShell({
 
           {/* Active Session Control (shown only when signed in) */}
           {session && (
-            <div className="flex items-center gap-2 rounded-full bg-[#E3EAF1] py-1 pl-3.5 pr-1.5">
+            <div className="flex items-center gap-2 rounded-full bg-[#F1F5F9] py-1 pl-3.5 pr-1.5">
               <div className="text-right leading-tight">
                 <p className="text-xs font-semibold text-[#0B131E]">
                   {session.user.fullName}
@@ -318,7 +318,7 @@ export function AppShell({
         </div>
 
         {/* Live Demo Simulator Bar */}
-        <div className="bg-[#E3EAF1]">
+        <div className="bg-[#F7F9FB]">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#001E2B]">
               <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#CFEAFC] text-[#005C7A]">
@@ -407,7 +407,7 @@ export function AppShell({
                   {isHi ? (
                     <>
                       1-क्लिक डेमो खाते का उपयोग करें (पासवर्ड{" "}
-                      <code className="rounded bg-[#E3EAF1] px-1.5 py-0.5 text-xs font-semibold text-[#001E2B]">
+                      <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-xs font-semibold text-[#001E2B]">
                         aquasense123
                       </code>
                       ) या अपने स्टेशन खाते से साइन इन करें।
@@ -415,7 +415,7 @@ export function AppShell({
                   ) : (
                     <>
                       Use a 1-click demo credential (password{" "}
-                      <code className="rounded bg-[#E3EAF1] px-1.5 py-0.5 text-xs font-semibold text-[#001E2B]">
+                      <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-xs font-semibold text-[#001E2B]">
                         aquasense123
                       </code>
                       ) or sign in with your station account.
@@ -427,7 +427,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => setShowManualLogin((prev) => !prev)}
-                className="self-start rounded-full bg-[#E3EAF1] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#CFEAFC] hover:text-[#001E2B] transition-colors cursor-pointer lg:self-center"
+                className="self-start rounded-full bg-[#F1F5F9] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#CFEAFC] hover:text-[#001E2B] transition-colors cursor-pointer lg:self-center"
               >
                 {showManualLogin
                   ? isHi
@@ -453,7 +453,7 @@ export function AppShell({
                     className={`flex flex-col items-start rounded-2xl p-4 text-left transition-colors cursor-pointer disabled:opacity-60 ${
                       isRecommended
                         ? "bg-[#CFEAFC] text-[#001E2B]"
-                        : "bg-[#EEF2F6] hover:bg-[#E3EAF1]"
+                        : "bg-[#F1F5F9] hover:bg-[#F1F5F9]"
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
@@ -484,7 +484,7 @@ export function AppShell({
             {showManualLogin && (
               <form
                 onSubmit={(e) => void handleManualLogin(e)}
-                className="mt-4 flex flex-wrap items-end gap-3 rounded-2xl bg-[#EEF2F6] p-4"
+                className="mt-4 flex flex-wrap items-end gap-3 rounded-2xl bg-[#F1F5F9] p-4"
               >
                 <div className="min-w-[200px] flex-1">
                   <label className="mb-1 block text-xs font-semibold text-[#3E4C5E]">

@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  /* Minimal High-Contrast Tonal Palette (Zero-Border Surface Stepping) */
-  --md-sys-color-background: #eef2f6;
+  /* Minimal High-Contrast Light Tonal Palette (Zero-Border Surface Stepping) */
+  --md-sys-color-background: #f7f9fb;
   --md-sys-color-surface-container-lowest: #ffffff;
-  --md-sys-color-surface-container-low: #e3eaf1;
+  --md-sys-color-surface-container-low: #f1f5f9;
   --md-sys-color-on-surface: #0b131e;
-  --md-sys-color-on-surface-variant: #3e4c5e;
+  --md-sys-color-on-surface-variant: #475569;
 
   --md-sys-color-primary: #005c7a;
   --md-sys-color-on-primary: #ffffff;

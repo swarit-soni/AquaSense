@@ -255,7 +255,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
           <button
             type="button"
             onClick={() => void fetchOverview()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-3.5 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-3.5 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
           >
             <RefreshCw
               className={`h-3.5 w-3.5 ${loadingOverview ? "animate-spin" : ""}`}
@@ -345,7 +345,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                 Live System-1 risk scores harmonized with BIS safety status
               </p>
             </div>
-            <span className="rounded-full bg-[#EEF2F6] px-3 py-1 text-[11px] font-semibold text-[#3E4C5E]">
+            <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-[11px] font-semibold text-[#3E4C5E]">
               {overview?.dataCompleteness ?? "COMPLETE"}
             </span>
           </div>
@@ -386,7 +386,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full items-center justify-center rounded-2xl bg-[#EEF2F6] text-sm text-[#3E4C5E]">
+              <div className="flex h-full items-center justify-center rounded-2xl bg-[#F1F5F9] text-sm text-[#3E4C5E]">
                 {loadingOverview
                   ? "Loading station risk chart..."
                   : "No station risk data available"}
@@ -436,7 +436,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
               placeholder="Ask about regional risk, priority sites, or active incidents..."
-              className="flex-1 rounded-full bg-[#EEF2F6] px-4 py-2.5 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
+              className="flex-1 rounded-full bg-[#F1F5F9] px-4 py-2.5 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
             />
             <button
               type="submit"
@@ -456,7 +456,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
                 type="button"
                 disabled={aiLoading}
                 onClick={() => void handleAskQuestion(q)}
-                className="rounded-full bg-[#EEF2F6] px-3 py-1 text-[11px] font-medium text-[#3E4C5E] hover:bg-[#C2E8FF]/60 hover:text-[#001E2B] transition-colors cursor-pointer"
+                className="rounded-full bg-[#F1F5F9] px-3 py-1 text-[11px] font-medium text-[#3E4C5E] hover:bg-[#C2E8FF]/60 hover:text-[#001E2B] transition-colors cursor-pointer"
               >
                 {q}
               </button>
@@ -487,13 +487,13 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
 
           {/* Grounded Narrative Output */}
           {aiLoading && (
-            <div className="mt-4 rounded-2xl bg-[#EEF2F6] p-5 text-center text-xs font-medium text-[#3E4C5E]">
+            <div className="mt-4 rounded-2xl bg-[#F1F5F9] p-5 text-center text-xs font-medium text-[#3E4C5E]">
               Verifying grounded telemetry evidence & synthesizing response...
             </div>
           )}
 
           {narrative && !aiLoading && (
-            <div className="mt-4 space-y-3 rounded-2xl bg-[#EEF2F6]/70 p-4">
+            <div className="mt-4 space-y-3 rounded-2xl bg-[#F1F5F9]/70 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-[#0B131E]">
                   {narrative.title || "Grounded Analytics Response"}
@@ -609,7 +609,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
               {(overview?.stations ?? []).map((st) => {
                 const riskStyle = getRiskLevelStyle(st.riskLevel);
                 return (
-                  <tr key={st.stationId} className="hover:bg-[#EEF2F6]">
+                  <tr key={st.stationId} className="hover:bg-[#F1F5F9]">
                     <td className="py-3 pr-4">
                       <div className="font-bold text-[#0B131E]">{st.name}</div>
                       <div className="flex items-center gap-1.5 text-[11px] text-[#006689] tabular-telemetry">

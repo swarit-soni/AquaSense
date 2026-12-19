@@ -222,7 +222,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
         <button
           type="button"
           onClick={() => void fetchQueue()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#E6DEFF] hover:text-[#1C1736] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#E6DEFF] hover:text-[#1C1736] transition-colors cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh Queue
@@ -343,7 +343,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                     {selectedRequest.stationName}
                   </h2>
                 </div>
-                <span className="rounded-full bg-[#EEF2F6] px-3 py-1 text-xs font-semibold text-[#3E4C5E]">
+                <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-semibold text-[#3E4C5E]">
                   {formatLabel(selectedRequest.status)}
                 </span>
               </div>
@@ -360,7 +360,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                     className={`flex items-center justify-center gap-2 rounded-2xl p-3.5 text-xs font-bold transition-colors cursor-pointer ${
                       verdict === "LAB_CONFIRMED"
                         ? "bg-[#FFDAD6] text-[#410002]"
-                        : "bg-[#EEF2F6] text-[#3E4C5E]"
+                        : "bg-[#F1F5F9] text-[#3E4C5E]"
                     }`}
                   >
                     <ShieldAlert className="h-4 w-4" />
@@ -372,7 +372,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                     className={`flex items-center justify-center gap-2 rounded-2xl p-3.5 text-xs font-bold transition-colors cursor-pointer ${
                       verdict === "FALSE_ALARM"
                         ? "bg-[#D8F3E5] text-[#0D4A2B]"
-                        : "bg-[#EEF2F6] text-[#3E4C5E]"
+                        : "bg-[#F1F5F9] text-[#3E4C5E]"
                     }`}
                   >
                     <CheckCircle2 className="h-4 w-4" />
@@ -391,7 +391,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   required
                   value={labReferenceNumber}
                   onChange={(e) => setLabReferenceNumber(e.target.value)}
-                  className="w-full rounded-full bg-[#EEF2F6] px-4 py-2 text-sm font-medium text-[#0B131E] tabular-telemetry outline-none focus:bg-[#FFFFFF]"
+                  className="w-full rounded-full bg-[#F1F5F9] px-4 py-2 text-sm font-medium text-[#0B131E] tabular-telemetry outline-none focus:bg-[#FFFFFF]"
                 />
               </div>
 
@@ -415,7 +415,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   {paramRows.map((row, idx) => (
                     <div
                       key={idx}
-                      className="grid grid-cols-12 items-center gap-2 rounded-2xl bg-[#EEF2F6] p-2.5"
+                      className="grid grid-cols-12 items-center gap-2 rounded-2xl bg-[#F1F5F9] p-2.5"
                     >
                       <input
                         type="text"
@@ -493,7 +493,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
                   value={summaryNotes}
                   onChange={(e) => setSummaryNotes(e.target.value)}
                   placeholder="Enter sample condition, BIS IS 10500 testing methodology, and verification observations..."
-                  className="w-full rounded-2xl bg-[#EEF2F6] px-4 py-2.5 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
+                  className="w-full rounded-2xl bg-[#F1F5F9] px-4 py-2.5 text-xs text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
                 />
               </div>
 

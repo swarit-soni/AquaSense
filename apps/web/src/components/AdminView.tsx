@@ -141,7 +141,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
         <button
           type="button"
           onClick={() => void fetchAdminData()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F6] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh Admin Console
@@ -197,7 +197,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
         </div>
 
         {faults.length === 0 ? (
-          <div className="mt-4 rounded-2xl bg-[#EEF2F6] p-6 text-center text-xs text-[#3E4C5E]">
+          <div className="mt-4 rounded-2xl bg-[#F1F5F9] p-6 text-center text-xs text-[#3E4C5E]">
             <CheckCircle2 className="mx-auto mb-1.5 h-6 w-6 text-[#1B7F4C]" />
             All automated WQMS sensors and gateways are operating nominally.
             Click <strong>Flatlined Probe</strong> in the simulator bar above to
@@ -208,7 +208,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
             {faults.map((fault) => (
               <div
                 key={fault.faultId}
-                className="rounded-2xl bg-[#EEF2F6] p-4"
+                className="rounded-2xl bg-[#F1F5F9] p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -295,7 +295,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                 Registered WQMS Stations & BIS IS 10500 Network
               </h2>
             </div>
-            <span className="rounded-full bg-[#EEF2F6] px-3 py-1 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
+            <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
               {stations.length} stations
             </span>
           </div>
@@ -312,7 +312,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
               </thead>
               <tbody className="divide-[#DFE3E7]">
                 {stations.map((st) => (
-                  <tr key={st.stationId} className="hover:bg-[#EEF2F6]">
+                  <tr key={st.stationId} className="hover:bg-[#F1F5F9]">
                     <td className="py-3 pr-3">
                       <div className="font-bold text-[#0B131E]">{st.name}</div>
                       <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#3E4C5E]">
@@ -363,14 +363,14 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                 Notification Dispatch History
               </h2>
             </div>
-            <span className="rounded-full bg-[#EEF2F6] px-2.5 py-0.5 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
+            <span className="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
               {notifications.length}
             </span>
           </div>
 
           <div className="mt-4 max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
             {notifications.length === 0 ? (
-              <p className="rounded-2xl bg-[#EEF2F6] p-4 text-xs text-[#3E4C5E]">
+              <p className="rounded-2xl bg-[#F1F5F9] p-4 text-xs text-[#3E4C5E]">
                 No alerts or maintenance notices dispatched yet.
               </p>
             ) : (
@@ -384,7 +384,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
                 return (
                   <div
                     key={n.notificationId}
-                    className="rounded-2xl bg-[#EEF2F6] p-3.5"
+                    className="rounded-2xl bg-[#F1F5F9] p-3.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <span
