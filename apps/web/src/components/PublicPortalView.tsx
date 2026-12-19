@@ -124,6 +124,12 @@ export function PublicPortalView({
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
     null,
   );
+  const [mapSelectedStationId, setMapSelectedStationId] = useState<
+    string | null
+  >(null);
+  const [pastDataStationId, setPastDataStationId] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -181,6 +187,14 @@ export function PublicPortalView({
       setSelectedStationId((prev) =>
         prev && stationList.some((s) => s.stationId === prev) ? prev : null,
       );
+      setMapSelectedStationId((prev) =>
+        prev && stationList.some((s) => s.stationId === prev) ? prev : null,
+      );
+      setPastDataStationId((prev) =>
+        prev && stationList.some((s) => s.stationId === prev)
+          ? prev
+          : (stationList[0]?.stationId ?? null),
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load station data",
@@ -197,16 +211,16 @@ export function PublicPortalView({
     return () => clearTimeout(timer);
   }, [fetchStationsAndAdvisories, refreshTick]);
 
-  // Ensure a station is selected when navigating directly to Past Data
-  useEffect(() => {
-    if (section === "past-data" && !selectedStationId && stations.length > 0) {
-      setSelectedStationId(stations[0].stationId);
-    }
-  }, [section, selectedStationId, stations]);
+  // Fetch station overview + real time-series trends for whichever station is active in Home or Past Data
+  const activeOverviewStationId =
+    section === "past-data"
+      ? pastDataStationId
+      : section === "home"
+        ? selectedStationId
+        : null;
 
-  // Fetch station overview + real time-series trends for the selected range
   useEffect(() => {
-    if (!selectedStationId) {
+    if (!activeOverviewStationId) {
       setSelectedOverview(null);
       return;
     }
@@ -224,7 +238,7 @@ export function PublicPortalView({
     });
 
     apiFetch<PublicStationOverviewDto>(
-      `/api/v1/public/stations/${selectedStationId}?${params.toString()}`,
+      `/api/v1/public/stations/${activeOverviewStationId}?${params.toString()}`,
     )
       .then((detail) => {
         if (!cancelled) {
@@ -247,7 +261,7 @@ export function PublicPortalView({
     return () => {
       cancelled = true;
     };
-  }, [selectedStationId, language, trendRange, refreshTick]);
+  }, [activeOverviewStationId, language, trendRange, refreshTick]);
 
   async function handleDownload(
     datasetType: "VALIDATED_MEASUREMENTS" | "RESOLVED_ADVISORIES",
@@ -266,8 +280,9 @@ export function PublicPortalView({
         body: JSON.stringify({
           datasetType,
           format,
-          ...(datasetType === "VALIDATED_MEASUREMENTS" && selectedStationId
-            ? { stationId: selectedStationId }
+          ...(datasetType === "VALIDATED_MEASUREMENTS" &&
+          activeOverviewStationId
+            ? { stationId: activeOverviewStationId }
             : {}),
         }),
       });
@@ -352,7 +367,7 @@ export function PublicPortalView({
   // -------------------------------------------------------------------------
   if (section === "map") {
     const activeMapStation =
-      stations.find((s) => s.stationId === selectedStationId) ?? null;
+      stations.find((s) => s.stationId === mapSelectedStationId) ?? null;
     const mapLoc = activeMapStation
       ? translateStationMeta(
           activeMapStation.stationCode,
@@ -441,7 +456,7 @@ export function PublicPortalView({
                   <button
                     key={st.stationId}
                     type="button"
-                    onClick={() => setSelectedStationId(st.stationId)}
+                    onClick={() => setMapSelectedStationId(st.stationId)}
                     className={`flex w-full items-start justify-between gap-3 p-3.5 text-left transition-colors cursor-pointer first:rounded-t-xl last:rounded-b-xl ${
                       isSelected ? "bg-[#E3F3FC]/60" : "hover:bg-[#F7F8F8]"
                     }`}
@@ -473,8 +488,8 @@ export function PublicPortalView({
           <div className="space-y-3 lg:col-span-8">
             <StationMap
               stations={mapMarkers}
-              selectedStationId={selectedStationId}
-              onSelectStation={(id) => setSelectedStationId(id)}
+              selectedStationId={mapSelectedStationId}
+              onSelectStation={(id) => setMapSelectedStationId(id)}
               language={language}
             />
 
@@ -517,8 +532,8 @@ export function PublicPortalView({
             </h1>
             {stations.length > 0 && (
               <select
-                value={selectedStationId ?? ""}
-                onChange={(e) => setSelectedStationId(e.target.value)}
+                value={pastDataStationId ?? ""}
+                onChange={(e) => setPastDataStationId(e.target.value)}
                 className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
               >
                 {stations.map((st) => {
