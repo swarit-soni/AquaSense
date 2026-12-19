@@ -2,13 +2,27 @@
 
 import React, { useState } from "react";
 import {
+  Activity,
+  AlertTriangle,
   BarChart3,
+  Bell,
+  ClipboardCheck,
+  Cpu,
   Droplets,
   FlaskConical,
   Globe,
+  History,
+  Home,
   LayoutGrid,
+  ListChecks,
+  LogOut,
+  MapPin,
+  Radio,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
+  TrendingUp,
 } from "lucide-react";
 import {
   DEMO_ACCOUNTS,
@@ -18,9 +32,55 @@ import {
   type DemoScenario,
 } from "./types";
 
+export interface SidebarNavItem {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+export const ROLE_NAV_ITEMS: Record<ActiveRoleTab, SidebarNavItem[]> = {
+  PUBLIC: [
+    { id: "home", label: "Home", icon: Home },
+    { id: "map", label: "Map", icon: MapPin },
+    { id: "past-data", label: "Past Data", icon: History },
+    { id: "predictions", label: "Predictions", icon: Sparkles },
+    { id: "recommendations", label: "Recommendations", icon: ShieldCheck },
+  ],
+  OPERATOR: [
+    { id: "home", label: "Home", icon: Home },
+    { id: "parameters", label: "Parameters", icon: Activity },
+    { id: "alerts", label: "Alerts", icon: AlertTriangle },
+  ],
+  LAB: [
+    { id: "home", label: "Home", icon: Home },
+    { id: "queue", label: "Queue", icon: ListChecks },
+    { id: "outcome", label: "Record Outcome", icon: ClipboardCheck },
+  ],
+  ANALYTICS: [
+    { id: "home", label: "Home", icon: Home },
+    { id: "stations", label: "Stations", icon: Radio },
+    { id: "trends", label: "Trends", icon: TrendingUp },
+  ],
+  ADMIN: [
+    { id: "home", label: "Home", icon: Home },
+    { id: "stations", label: "Stations", icon: Radio },
+    { id: "hardware", label: "Hardware", icon: Cpu },
+    { id: "routing", label: "Routing", icon: Bell },
+  ],
+};
+
+const ROLE_WORKSPACE_TITLE: Record<ActiveRoleTab, string> = {
+  PUBLIC: "Public Portal",
+  OPERATOR: "Plant Operator",
+  LAB: "Lab Technician",
+  ANALYTICS: "Water Manager",
+  ADMIN: "System Admin",
+};
+
 interface AppShellProps {
   activeTab: ActiveRoleTab;
-  onTabChange: (tab: ActiveRoleTab) => void;
+  activeSection: string;
+  onSectionChange: (section: string) => void;
   session: AuthSession | null;
   showLogin: boolean;
   onOpenLogin: () => void;
@@ -81,12 +141,25 @@ const DEMO_SCENARIOS: Array<{ id: DemoScenario; label: string }> = [
   { id: "RESET", label: "Reset Demo" },
 ];
 
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export function AppShell({
+  activeTab,
+  activeSection,
+  onSectionChange,
   session,
   showLogin,
   onOpenLogin,
   onEnterPublic,
   onLoginSuccess,
+  onLogout,
   onScenarioTriggered,
   children,
 }: AppShellProps) {
@@ -147,29 +220,28 @@ export function AppShell({
   }
 
   // -------------------------------------------------------------------------
-  // 5-Card Prototype View Selector (with primary-color gradient cloud)
+  // 5-Card Prototype View Selector (bigger iconmark + primary gradient cloud)
   // -------------------------------------------------------------------------
   if (showLogin) {
     return (
       <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#F7F8F8] px-5 py-12 text-[#0A0A0A]">
-        {/* Primary Color Gradient Cloud */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
         >
-          <div className="h-[420px] w-[760px] rounded-full bg-gradient-to-tr from-[#006689]/30 via-[#009FE3]/25 to-[#C2E8FF]/60 blur-3xl" />
+          <div className="h-[440px] w-[780px] rounded-full bg-gradient-to-tr from-[#006689]/30 via-[#009FE3]/25 to-[#C2E8FF]/60 blur-3xl" />
           <div className="absolute -translate-x-44 translate-y-16 h-[280px] w-[420px] rounded-full bg-[#006689]/20 blur-3xl" />
           <div className="absolute translate-x-44 -translate-y-16 h-[260px] w-[400px] rounded-full bg-[#00B4D8]/25 blur-3xl" />
         </div>
 
         <div className="relative z-10 w-full max-w-5xl">
-          <div className="mb-8 flex flex-col items-center text-center">
+          <div className="mb-10 flex flex-col items-center text-center">
             <img
               src="/aquasense-logo.svg"
               alt="AquaSense"
-              className="h-9 w-9 object-contain"
+              className="h-16 w-16 object-contain"
             />
-            <h1 className="mt-3 font-display text-xl font-semibold tracking-tight text-[#0A0A0A]">
+            <h1 className="mt-4 font-display text-2xl font-semibold tracking-tight text-[#0A0A0A]">
               AquaSense
             </h1>
             <p className="mt-1 text-xs text-[#525866]">
@@ -213,72 +285,195 @@ export function AppShell({
     );
   }
 
+  // -------------------------------------------------------------------------
+  // Per-View Sidebar AppShell (No top header, profile pinned to bottom)
+  // -------------------------------------------------------------------------
+  const navItems = ROLE_NAV_ITEMS[activeTab];
+  const workspaceTitle = ROLE_WORKSPACE_TITLE[activeTab];
+  const profileName =
+    activeTab === "PUBLIC"
+      ? "Public Viewer"
+      : (session?.user.fullName ?? workspaceTitle);
+  const profileSub =
+    activeTab === "PUBLIC" ? "Open Access" : workspaceTitle;
+
   return (
-    <div className="min-h-screen bg-[#F7F8F8] text-[#0A0A0A]">
-      <main className="mx-auto w-full max-w-[1600px] px-5 py-6 sm:px-8">
-        {scenarioNotice && (
-          <div className="mb-4 flex items-center justify-between rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#0A0A0A]">
-            <span>{scenarioNotice}</span>
+    <div className="flex min-h-screen bg-[#F7F8F8] text-[#0A0A0A]">
+      {/* Role-Specific Left Sidebar (Desktop) */}
+      <aside className="hidden w-56 shrink-0 flex-col justify-between border-r border-[#E3E7EB] bg-[#FFFFFF] px-3 py-5 md:flex md:sticky md:top-0 md:h-screen">
+        <div>
+          <button
+            type="button"
+            onClick={onOpenLogin}
+            className="flex items-center gap-2.5 px-2.5 text-left cursor-pointer"
+          >
+            <img
+              src="/aquasense-logo.svg"
+              alt="AquaSense"
+              className="h-7 w-7 shrink-0 object-contain"
+            />
+            <div className="min-w-0">
+              <p className="font-display text-sm font-semibold leading-tight tracking-tight text-[#0A0A0A]">
+                AquaSense
+              </p>
+              <p className="truncate text-[11px] text-[#525866]">
+                {workspaceTitle}
+              </p>
+            </div>
+          </button>
+
+          <nav aria-label={workspaceTitle} className="mt-7 space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSectionChange(item.id)}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                    isActive
+                      ? "bg-[#E3F3FC] text-[#001E2B]"
+                      : "text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A]"
+                  }`}
+                >
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${
+                      isActive ? "text-[#006689]" : "text-[#525866]"
+                    }`}
+                  />
+                  <span className="truncate">{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Profile View + Switch View + Simulate */}
+        <div className="relative border-t border-[#E3E7EB] pt-3.5">
+          {demoMenuOpen && (
+            <div className="absolute bottom-24 left-0 right-0 z-40 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-1 shadow-sm">
+              <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#525866]">
+                Simulate
+              </p>
+              {DEMO_SCENARIOS.map((sc) => (
+                <button
+                  key={sc.id}
+                  type="button"
+                  disabled={triggeringScenario !== null}
+                  onClick={() => void handleTriggerScenario(sc.id)}
+                  className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <span>
+                    {triggeringScenario === sc.id ? "Running..." : sc.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center gap-2.5 px-1.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E3F3FC] text-[11px] font-semibold text-[#006689]">
+              {getInitials(profileName)}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-[#0A0A0A]">
+                {profileName}
+              </p>
+              <p className="truncate text-[11px] text-[#525866]">{profileSub}</p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setScenarioNotice(null)}
-              className="text-[#525866] hover:text-[#0A0A0A] cursor-pointer"
+              onClick={onOpenLogin}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-2.5 py-1.5 text-[11px] font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer"
             >
-              Dismiss
+              <LayoutGrid className="h-3.5 w-3.5 text-[#525866]" />
+              Switch Role
             </button>
+
+            <button
+              type="button"
+              onClick={() => setDemoMenuOpen((o) => !o)}
+              title="Simulate scenario"
+              aria-label="Simulate scenario"
+              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                demoMenuOpen
+                  ? "border-[#006689] bg-[#E3F3FC] text-[#001E2B]"
+                  : "border-[#E3E7EB] bg-[#F7F8F8] text-[#525866] hover:text-[#0A0A0A]"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </button>
+
+            {session && activeTab !== "PUBLIC" && (
+              <button
+                type="button"
+                onClick={() => void onLogout()}
+                title="Sign out"
+                aria-label="Sign out"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] text-[#525866] hover:text-[#BA1A1A] transition-colors cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
-        )}
+        </div>
+      </aside>
 
-        {children}
-      </main>
+      {/* Fluid Main Workspace */}
+      <div className="min-w-0 flex-1 pb-20 md:pb-0">
+        <main className="mx-auto w-full max-w-[1440px] px-5 py-6 sm:px-8">
+          {scenarioNotice && (
+            <div className="mb-4 flex items-center justify-between rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#0A0A0A]">
+              <span>{scenarioNotice}</span>
+              <button
+                type="button"
+                onClick={() => setScenarioNotice(null)}
+                className="text-[#525866] hover:text-[#0A0A0A] cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
-      {/* Subtle floating bottom-right utility pill */}
-      <div className="fixed bottom-4 right-4 z-40 flex items-center gap-1 rounded-full border border-[#E3E7EB] bg-[#FFFFFF]/95 p-1 shadow-sm backdrop-blur-md">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Nav Bar (no top header) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around border-t border-[#E3E7EB] bg-[#FFFFFF] px-2 py-2 md:hidden"
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSectionChange(item.id)}
+              className={`flex flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-medium cursor-pointer ${
+                isActive ? "text-[#006689]" : "text-[#525866]"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
         <button
           type="button"
           onClick={onOpenLogin}
-          title="Switch view"
-          aria-label="Switch view"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A] transition-colors cursor-pointer"
+          className="flex flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-medium text-[#525866] cursor-pointer"
         >
-          <LayoutGrid className="h-3.5 w-3.5" />
+          <LayoutGrid className="h-4 w-4" />
+          <span>Roles</span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => setDemoMenuOpen((o) => !o)}
-          title="Demo scenarios"
-          aria-label="Demo scenarios"
-          className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
-            demoMenuOpen
-              ? "bg-[#E3F3FC] text-[#001E2B]"
-              : "text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A]"
-          }`}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-        </button>
-
-        {demoMenuOpen && (
-          <div className="absolute bottom-11 right-0 z-40 w-44 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-1 shadow-sm">
-            <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#525866]">
-              Simulate
-            </p>
-            {DEMO_SCENARIOS.map((sc) => (
-              <button
-                key={sc.id}
-                type="button"
-                disabled={triggeringScenario !== null}
-                onClick={() => void handleTriggerScenario(sc.id)}
-                className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
-              >
-                <span>
-                  {triggeringScenario === sc.id ? "Running..." : sc.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      </nav>
     </div>
   );
 }

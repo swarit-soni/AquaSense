@@ -15,6 +15,7 @@ import {
 interface AdminViewProps {
   token: string;
   refreshTick: number;
+  section?: string;
 }
 
 const ROLE_ROUTING_RULES = [
@@ -95,7 +96,11 @@ const DEFAULT_BIS_LIMITS = [
   },
 ];
 
-export function AdminView({ token, refreshTick }: AdminViewProps) {
+export function AdminView({
+  token,
+  refreshTick,
+  section = "home",
+}: AdminViewProps) {
   const [stations, setStations] = useState<AdminStationDto[]>([]);
   const [faults, setFaults] = useState<HardwareFaultDto[]>([]);
   const [notifications, setNotifications] = useState<NotificationHistoryDto[]>(
@@ -374,6 +379,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
       )}
 
       {/* Primary: WQMS Station Registry (FR 11) */}
+      {(section === "home" || section === "stations") && (
       <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
           WQMS Stations ({stations.length})
@@ -431,8 +437,10 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
           </table>
         </div>
       </section>
+      )}
 
       {/* Primary: Isolated Hardware Maintenance Notices (FR 12) */}
+      {(section === "home" || section === "hardware") && (
       <section className="rounded-xl border border-[#CBD5E1] bg-[#FFFFFF] p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-[#334155]">
@@ -514,9 +522,14 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
           )}
         </div>
       </section>
+      )}
 
-      {/* Secondary: Alert Routing & Dispatch History (FR 13, collapsible) */}
-      <details className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
+      {/* Secondary: Alert Routing & Dispatch History (FR 13) */}
+      {(section === "home" || section === "routing") && (
+      <details
+        open={section === "routing"}
+        className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5"
+      >
         <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wider text-[#525866]">
           Alert Routing & Dispatches ({notifications.length})
         </summary>
@@ -566,6 +579,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
           </div>
         </div>
       </details>
+      )}
     </div>
   );
 }

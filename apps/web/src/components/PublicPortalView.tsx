@@ -36,6 +36,8 @@ import {
 
 interface PublicPortalViewProps {
   refreshTick: number;
+  section?: string;
+  onSectionChange?: (section: string) => void;
 }
 
 type TrendRange = "6H" | "12H" | "24H";
@@ -105,7 +107,11 @@ function ParameterMetric({
   );
 }
 
-export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
+export function PublicPortalView({
+  refreshTick,
+  section = "home",
+  onSectionChange,
+}: PublicPortalViewProps) {
   const [language, setLanguage] = useState<PublicLanguage>("EN");
   const [trendRange, setTrendRange] = useState<TrendRange>("24H");
   const [selectedParam, setSelectedParam] = useState<WaterParameter>("TURBIDITY");
@@ -189,6 +195,13 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     }, 150);
     return () => clearTimeout(timer);
   }, [fetchStationsAndAdvisories, refreshTick]);
+
+  // Ensure a station is selected when navigating directly to Past Data
+  useEffect(() => {
+    if (section === "past-data" && !selectedStationId && stations.length > 0) {
+      setSelectedStationId(stations[0].stationId);
+    }
+  }, [section, selectedStationId, stations]);
 
   // Fetch station overview + real time-series trends for the selected range
   useEffect(() => {
@@ -332,6 +345,440 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
       ))}
     </div>
   );
+
+  // -------------------------------------------------------------------------
+  // Non-Home Sidebar Sections: Map, Past Data, Predictions, Recommendations
+  // -------------------------------------------------------------------------
+  if (section === "map") {
+    const lats = stations.map((s) => s.latitude ?? 18.5);
+    const lngs = stations.map((s) => s.longitude ?? 77.5);
+    const minLat = Math.min(...lats, 8);
+    const maxLat = Math.max(...lats, 28);
+    const minLng = Math.min(...lngs, 72);
+    const maxLng = Math.max(...lngs, 86);
+
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-base font-semibold text-[#0A0A0A]">
+            Station Map ({stations.length})
+          </h1>
+          {languageToggle}
+        </div>
+
+        <div className="relative h-[380px] overflow-hidden rounded-xl border border-[#E3E7EB] bg-gradient-to-br from-[#F0F7FB] via-[#FFFFFF] to-[#E3F3FC]/40 p-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:24px_24px] opacity-40"
+          />
+          {stations.map((st) => {
+            const lat = st.latitude ?? 18.5;
+            const lng = st.longitude ?? 77.5;
+            const leftPct =
+              12 + ((lng - minLng) / Math.max(0.1, maxLng - minLng)) * 76;
+            const topPct =
+              14 + ((maxLat - lat) / Math.max(0.1, maxLat - minLat)) * 72;
+            const banner = getSafetyBannerStyle(st.safetyBanner);
+            const loc = translateStationMeta(
+              st.stationCode,
+              st.name,
+              st.villageOrWard,
+              st.district,
+              language,
+            );
+            return (
+              <button
+                key={st.stationId}
+                type="button"
+                onClick={() => {
+                  setSelectedStationId(st.stationId);
+                  onSectionChange?.("home");
+                }}
+                style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                className="group absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 rounded-full border border-[#E3E7EB] bg-[#FFFFFF] px-2.5 py-1 text-left shadow-sm transition-transform hover:scale-105 hover:border-[#006689] cursor-pointer"
+              >
+                <span className={`h-2.5 w-2.5 rounded-full ${banner.accent}`} />
+                <span className="max-w-[140px] truncate text-[11px] font-medium text-[#0A0A0A]">
+                  {loc.district}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {stations.map((st) => {
+            const banner = getSafetyBannerStyle(st.safetyBanner);
+            const loc = translateStationMeta(
+              st.stationCode,
+              st.name,
+              st.villageOrWard,
+              st.district,
+              language,
+            );
+            return (
+              <button
+                key={st.stationId}
+                type="button"
+                onClick={() => {
+                  setSelectedStationId(st.stationId);
+                  onSectionChange?.("home");
+                }}
+                className="flex items-center justify-between gap-3 rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-4 text-left hover:border-[#006689] transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-[#0A0A0A]">
+                    {loc.name}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[11px] text-[#525866]">
+                    {st.latitude?.toFixed(3) ?? "—"}, {st.longitude?.toFixed(3) ?? "—"}
+                  </p>
+                </div>
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${banner.accent}`} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (section === "past-data") {
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base font-semibold text-[#0A0A0A]">
+              {copy.historicalTrend}
+            </h1>
+            {stations.length > 0 && (
+              <select
+                value={selectedStationId ?? ""}
+                onChange={(e) => setSelectedStationId(e.target.value)}
+                className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
+              >
+                {stations.map((st) => {
+                  const loc = translateStationMeta(
+                    st.stationCode,
+                    st.name,
+                    st.villageOrWard,
+                    st.district,
+                    language,
+                  );
+                  return (
+                    <option key={st.stationId} value={st.stationId}>
+                      {loc.name}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {languageToggle}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setExportMenuOpen((o) => !o)}
+                title={copy.downloadCsv}
+                aria-label={copy.downloadCsv}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A] cursor-pointer"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+              {exportMenuOpen && (
+                <div className="absolute right-0 top-10 z-20 w-52 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-1 shadow-sm">
+                  <button
+                    type="button"
+                    disabled={downloadingKey !== null}
+                    onClick={() =>
+                      void handleDownload("VALIDATED_MEASUREMENTS", "CSV")
+                    }
+                    className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
+                  >
+                    {copy.downloadCsv}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={downloadingKey !== null}
+                    onClick={() =>
+                      void handleDownload("RESOLVED_ADVISORIES", "JSON")
+                    }
+                    className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
+                  >
+                    {copy.downloadJson}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {(selectedOverview?.latestReadings ?? []).map((r) => (
+                <button
+                  key={r.parameterCode}
+                  type="button"
+                  onClick={() => setSelectedParam(r.parameterCode)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    selectedParam === r.parameterCode
+                      ? "bg-[#E3F3FC] text-[#001E2B]"
+                      : "bg-[#F7F8F8] text-[#525866] hover:text-[#0A0A0A]"
+                  }`}
+                >
+                  {translateParameter(r.parameterCode, language)}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex rounded-md border border-[#E3E7EB] p-0.5">
+              {(["6H", "12H", "24H"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setTrendRange(r)}
+                  className={`rounded px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                    trendRange === r
+                      ? "bg-[#006689] text-[#FFFFFF]"
+                      : "text-[#525866]"
+                  }`}
+                >
+                  {copy.ranges[r]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="h-[280px]">
+            {trendChartData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={trendChartData}
+                  margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#E3E7EB"
+                  />
+                  <XAxis
+                    dataKey="time"
+                    tick={{ fontSize: 11, fill: "#525866" }}
+                    axisLine={false}
+                    tickLine={false}
+                    minTickGap={24}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: "#525866" }}
+                    axisLine={false}
+                    tickLine={false}
+                    domain={["auto", "auto"]}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: "8px",
+                      border: "1px solid #E3E7EB",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke="#006689"
+                    strokeWidth={2}
+                    dot={{ r: 2.5, fill: "#006689" }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-[#525866]">
+                {copy.noTrendData}
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (section === "predictions") {
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-base font-semibold text-[#0A0A0A]">
+            {copy.riskPrediction.replace(":", "")}
+          </h1>
+          {languageToggle}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {stations.map((st) => {
+            const banner = getSafetyBannerStyle(st.safetyBanner);
+            const loc = translateStationMeta(
+              st.stationCode,
+              st.name,
+              st.villageOrWard,
+              st.district,
+              language,
+            );
+            return (
+              <button
+                key={st.stationId}
+                type="button"
+                onClick={() => {
+                  setSelectedStationId(st.stationId);
+                  onSectionChange?.("home");
+                }}
+                className="flex flex-col justify-between rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 text-left hover:border-[#006689] transition-colors cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${banner.bg} ${banner.fg}`}
+                    >
+                      {st.riskLevel
+                        ? translateRiskLevel(st.riskLevel, language)
+                        : language === "MR"
+                          ? banner.labelMr
+                          : language === "HI"
+                            ? banner.labelHi
+                            : banner.labelEn}
+                    </span>
+                    <span className="text-[11px] text-[#525866]">
+                      {st.trendDirection
+                        ? translateTrend(st.trendDirection, language)
+                        : "—"}
+                    </span>
+                  </div>
+                  <h2 className="mt-3 text-sm font-semibold text-[#0A0A0A]">
+                    {loc.name}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#525866]">
+                    {loc.villageOrWard}, {loc.district}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-[#E3E7EB] pt-3 text-[11px]">
+                  <span className="text-[#525866]">
+                    {st.verificationStatus === "LAB_CONFIRMED"
+                      ? copy.labConfirmed
+                      : copy.aiPredicted}
+                  </span>
+                  {st.predictedTimeToBreachMinutes !== null && (
+                    <span className="font-medium text-[#C2410C] tabular-telemetry">
+                      {copy.breachIn} {st.predictedTimeToBreachMinutes}{" "}
+                      {copy.minUnit}
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (section === "recommendations") {
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-base font-semibold text-[#0A0A0A]">
+            Recommendations & Advisories
+          </h1>
+          {languageToggle}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {stations.map((st) => {
+            const banner = getSafetyBannerStyle(st.safetyBanner);
+            const loc = translateStationMeta(
+              st.stationCode,
+              st.name,
+              st.villageOrWard,
+              st.district,
+              language,
+            );
+            const guidance = translatePublicGuidance({
+              rawGuidance:
+                st.localizedSummary ||
+                `Water safety status at ${st.stationCode}.`,
+              stationCode: st.stationCode,
+              safetyBanner: st.safetyBanner,
+              trendDirection: st.trendDirection,
+              lang: language,
+            });
+            return (
+              <div
+                key={st.stationId}
+                className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-[#0A0A0A]">
+                    {loc.name}
+                  </h2>
+                  <span
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${banner.bg} ${banner.fg}`}
+                  >
+                    {language === "MR"
+                      ? banner.labelMr
+                      : language === "HI"
+                        ? banner.labelHi
+                        : banner.labelEn}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#525866]">
+                  {guidance}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-6">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
+            {copy.resolvedAdvisories} ({advisories.length})
+          </h2>
+          <div className="mt-3 divide-y divide-[#E3E7EB]">
+            {advisories.length === 0 ? (
+              <p className="py-2 text-xs text-[#525866]">{copy.noAdvisories}</p>
+            ) : (
+              advisories.map((adv) => {
+                const advStation = translateStationMeta(
+                  adv.stationCode,
+                  adv.stationName,
+                  "",
+                  "",
+                  language,
+                );
+                return (
+                  <div
+                    key={adv.advisoryId}
+                    className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[#0A0A0A]">
+                        {advStation.name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#525866]">
+                        {adv.publicAdvisorySummary}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-[11px] text-[#525866] tabular-telemetry">
+                      {formatLocalizedRelativeTime(adv.resolvedAt, language)}
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   // -------------------------------------------------------------------------
   // 1. Grid View (No station selected — big GitHub-style search pill on top)
