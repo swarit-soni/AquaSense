@@ -24,6 +24,7 @@ import {
   translateVerificationBadge,
   type PublicLanguage,
 } from "./public-i18n";
+import { StationMap, type MapStationMarker } from "./StationMap";
 import {
   apiFetch,
   getSafetyBannerStyle,
@@ -351,11 +352,7 @@ export function PublicPortalView({
   // -------------------------------------------------------------------------
   if (section === "map") {
     const activeMapStation =
-      stations.find((s) => s.stationId === selectedStationId) ??
-      stations[0] ??
-      null;
-    const mapLat = activeMapStation?.latitude ?? 18.5204;
-    const mapLng = activeMapStation?.longitude ?? 73.8567;
+      stations.find((s) => s.stationId === selectedStationId) ?? null;
     const mapLoc = activeMapStation
       ? translateStationMeta(
           activeMapStation.stationCode,
@@ -365,10 +362,44 @@ export function PublicPortalView({
           language,
         )
       : null;
-    const mapLang =
-      language === "HI" ? "hi" : language === "MR" ? "mr" : "en";
-    const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${mapLat},${mapLng}&z=13&hl=${mapLang}&output=embed`;
-    const googleMapsExternalUrl = `https://www.google.com/maps/search/?api=1&query=${mapLat},${mapLng}`;
+
+    const mapMarkers: MapStationMarker[] = stations
+      .filter(
+        (st) =>
+          typeof st.latitude === "number" && typeof st.longitude === "number",
+      )
+      .map((st) => {
+        const banner = getSafetyBannerStyle(st.safetyBanner);
+        const loc = translateStationMeta(
+          st.stationCode,
+          st.name,
+          st.villageOrWard,
+          st.district,
+          language,
+        );
+        return {
+          stationId: st.stationId,
+          stationCode: st.stationCode,
+          name: loc.name,
+          subtitle: `${loc.villageOrWard}, ${loc.district}`,
+          latitude: st.latitude as number,
+          longitude: st.longitude as number,
+          safetyBanner: st.safetyBanner,
+          statusLabel:
+            language === "MR"
+              ? banner.labelMr
+              : language === "HI"
+                ? banner.labelHi
+                : banner.labelEn,
+        };
+      });
+
+    const googleMapsExternalUrl =
+      activeMapStation &&
+      typeof activeMapStation.latitude === "number" &&
+      typeof activeMapStation.longitude === "number"
+        ? `https://www.google.com/maps/search/?api=1&query=${activeMapStation.latitude},${activeMapStation.longitude}`
+        : null;
 
     return (
       <div className="space-y-5">
@@ -377,7 +408,7 @@ export function PublicPortalView({
             <h1 className="text-base font-semibold text-[#0A0A0A]">
               {mapLoc ? mapLoc.name : `Stations (${stations.length})`}
             </h1>
-            {activeMapStation && (
+            {googleMapsExternalUrl && (
               <a
                 href={googleMapsExternalUrl}
                 target="_blank"
@@ -429,7 +460,8 @@ export function PublicPortalView({
                       </p>
                     </div>
                     <span className="shrink-0 font-mono text-[10px] text-[#525866]">
-                      {st.latitude?.toFixed(2) ?? "—"}, {st.longitude?.toFixed(2) ?? "—"}
+                      {st.latitude?.toFixed(2) ?? "—"},{" "}
+                      {st.longitude?.toFixed(2) ?? "—"}
                     </span>
                   </button>
                 );
@@ -437,19 +469,14 @@ export function PublicPortalView({
             </div>
           </aside>
 
-          {/* Embedded Google Map */}
+          {/* Interactive Multi-Station Google Map */}
           <div className="space-y-3 lg:col-span-8">
-            <div className="overflow-hidden rounded-xl border border-[#E3E7EB] bg-[#FFFFFF]">
-              <iframe
-                key={`${mapLat}-${mapLng}-${mapLang}`}
-                title={mapLoc?.name ?? "AquaSense Station Map"}
-                src={googleMapsEmbedUrl}
-                className="h-[460px] w-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
-            </div>
+            <StationMap
+              stations={mapMarkers}
+              selectedStationId={selectedStationId}
+              onSelectStation={(id) => setSelectedStationId(id)}
+              language={language}
+            />
 
             {activeMapStation && mapLoc && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] px-4 py-3 text-xs">
@@ -459,8 +486,7 @@ export function PublicPortalView({
                   </span>
                   <span className="text-[#525866]">
                     {" "}
-                    · {activeMapStation.stationCode} ({mapLat.toFixed(4)},{" "}
-                    {mapLng.toFixed(4)})
+                    · {activeMapStation.stationCode}
                   </span>
                 </div>
                 <button
