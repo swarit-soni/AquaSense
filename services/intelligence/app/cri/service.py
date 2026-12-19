@@ -212,26 +212,73 @@ class UpstreamTelemetryClient:
             resp.raise_for_status()
             data = resp.json()
             station = data.get("station", data)
-            return StationProfileInput(
-                stationId=UUID(str(station.get("stationId", station.get("id", station_id)))),
-                stationCode=station.get("stationCode", str(station_id)[:8]),
-                name=station.get("name", ""),
-                district=station.get("district", ""),
-                blockOrUlb=station.get("blockOrUlb", ""),
-                sourceType=station.get("sourceType", "RIVER"),
-                operationalStatus=station.get("operationalStatus", "ACTIVE"),
-                isPrioritySite=bool(station.get("isPrioritySite", False)),
-                prioritySiteType=station.get("prioritySiteType"),
-                expectedReportingIntervalMinutes=int(
-                    station.get("expectedReportingIntervalMinutes", 15)
-                ),
-            )
+            return self._parse_station_profile(station, fallback_id=station_id)
         except CRIError:
             raise
         except Exception as exc:
             raise CRIError(
                 "TELEMETRY_SERVICE_UNAVAILABLE",
                 f"Failed to fetch station metadata from upstream: {exc}",
+                503,
+            ) from exc
+
+    @staticmethod
+    def _parse_station_profile(
+        station: dict, fallback_id: UUID | None = None
+    ) -> StationProfileInput:
+        raw_id = station.get("stationId", station.get("id", fallback_id))
+        return StationProfileInput(
+            stationId=UUID(str(raw_id)),
+            stationCode=station.get("stationCode", str(raw_id)[:8]),
+            name=station.get("name", ""),
+            district=station.get("district", ""),
+            blockOrUlb=station.get("blockOrUlb", ""),
+            sourceType=station.get("sourceType", "RIVER"),
+            operationalStatus=station.get("operationalStatus", "ACTIVE"),
+            isPrioritySite=bool(station.get("isPrioritySite", False)),
+            prioritySiteType=station.get("prioritySiteType"),
+            expectedReportingIntervalMinutes=int(
+                station.get("expectedReportingIntervalMinutes", 15)
+            ),
+        )
+
+    def fetch_stations(
+        self,
+        district: str | None = None,
+        block_or_ulb: str | None = None,
+        source_type: str | None = None,
+        operational_status: str | None = "ACTIVE",
+    ) -> list[StationProfileInput]:
+        """Query Station & Telemetry Registry.listStations for regional neighbor discovery."""
+        settings = get_settings()
+        params: dict[str, str] = {}
+        if district:
+            params["district"] = district
+        if block_or_ulb:
+            params["blockOrUlb"] = block_or_ulb
+        if source_type:
+            params["sourceType"] = source_type
+        if operational_status:
+            params["operationalStatus"] = operational_status
+        try:
+            resp = httpx.get(
+                f"{settings.web_api_url}/api/v1/stations",
+                params=params,
+                headers=self._headers(),
+                timeout=settings.http_timeout_seconds,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            items = data.get("stations", data if isinstance(data, list) else [])
+            profiles: list[StationProfileInput] = []
+            for item in items:
+                if isinstance(item, dict) and (item.get("stationId") or item.get("id")):
+                    profiles.append(self._parse_station_profile(item))
+            return profiles
+        except Exception as exc:
+            raise CRIError(
+                "TELEMETRY_SERVICE_UNAVAILABLE",
+                f"Failed to list stations from upstream: {exc}",
                 503,
             ) from exc
 
@@ -719,7 +766,10 @@ class CRIContainer:
         self.upstream_client = UpstreamTelemetryClient()
         self.system1 = System1FastEvaluator(self.safety_floor)
         self.system2 = System2DeepAnalyzer(
-            self.assessment_repo, self.upstream_client, self.safety_floor
+            self.assessment_repo,
+            self.upstream_client,
+            self.safety_floor,
+            self.baseline_service,
         )
         self.recommendations = RecommendationEngine()
         self.calibration_service = CalibrationService(self.registry, self.assessment_repo)

@@ -494,3 +494,251 @@ def test_health_and_multi_station_endpoints() -> None:
     summary = client.post("/api/v1/cri/stations/summary", json={"stationIds": [str(s1)]})
     assert summary.status_code == 200
     assert summary.json()[0]["hasAssessment"] is False
+
+
+# ---------------------------------------------------------------------------
+# 6. System-2 Gemini 3.5 Flash-Lite Deliberate Thinker (Integrated Mode)
+# ---------------------------------------------------------------------------
+
+
+def test_system2_integrated_gemini_35_flash_lite_adaptive_thinking(monkeypatch) -> None:
+    import json
+    from types import SimpleNamespace
+    from google import genai
+    from google.genai import types
+    from app.cri.schemas import ActionCategory, RecommendationPriority, RecommendedAction, RootCauseHypothesis
+    from app.cri.system2 import System2DeepAnalyzer, _System2GeminiOutput
+
+    station_id = uuid4()
+    neighbor_id = uuid4()
+    now = datetime.now(timezone.utc)
+
+    # Seed a CRITICAL System-1 assessment (safetyFloorOverrideApplied=True -> HIGH thinking)
+    assessment, _ = cri_container.risk_service.evaluate_station_risk(
+        station_id=station_id,
+        evaluated_at=now,
+        telemetry_timestamp=now,
+        station_profile=_station_profile(station_id, "STN-RIV-01"),
+        latest_readings=[
+            ValidatedReadingItem(
+                parameterCode=WaterParameter.TURBIDITY,
+                value=8.4,
+                unit="NTU",
+                recordedAt=now,
+            ),
+            ValidatedReadingItem(
+                parameterCode=WaterParameter.RESIDUAL_CHLORINE,
+                value=0.05,
+                unit="mg/L",
+                recordedAt=now,
+            ),
+        ],
+    )
+    assert assessment.riskLevel == RiskLevel.CRITICAL
+
+    # Stub upstream client for Integrated mode (72h multi-window history + upstream precursor neighbor)
+    class FakeUpstreamClient:
+        def fetch_station_metadata(self, sid: UUID) -> StationProfileInput:
+            return _station_profile(sid, "STN-RIV-01")
+
+        def fetch_stations(self, **kwargs) -> list[StationProfileInput]:
+            return [
+                _station_profile(station_id, "STN-RIV-01"),
+                _station_profile(neighbor_id, "STN-RIV-UPSTREAM"),
+            ]
+
+        def fetch_latest_readings(
+            self, sid: UUID
+        ) -> tuple[list[ValidatedReadingItem], datetime | None]:
+            if sid == neighbor_id:
+                precursor_ts = now - timedelta(minutes=45)
+                return (
+                    [
+                        ValidatedReadingItem(
+                            parameterCode=WaterParameter.TURBIDITY,
+                            value=9.1,
+                            unit="NTU",
+                            recordedAt=precursor_ts,
+                        )
+                    ],
+                    precursor_ts,
+                )
+            return [], None
+
+        def fetch_telemetry_history(
+            self, sid: UUID, from_ts: datetime, to_ts: datetime
+        ) -> list[ValidatedReadingItem]:
+            if sid == station_id:
+                return [
+                    ValidatedReadingItem(
+                        parameterCode=WaterParameter.TURBIDITY,
+                        value=1.2,
+                        unit="NTU",
+                        recordedAt=now - timedelta(hours=36),
+                    ),
+                    ValidatedReadingItem(
+                        parameterCode=WaterParameter.TURBIDITY,
+                        value=3.4,
+                        unit="NTU",
+                        recordedAt=now - timedelta(hours=4),
+                    ),
+                    ValidatedReadingItem(
+                        parameterCode=WaterParameter.TURBIDITY,
+                        value=8.4,
+                        unit="NTU",
+                        recordedAt=now - timedelta(minutes=15),
+                    ),
+                ]
+            return []
+
+    captured_calls: list[dict] = []
+
+    class FakeModels:
+        def generate_content(self, *, model: str, contents: str, config):
+            captured_calls.append(
+                {
+                    "model": model,
+                    "contents": json.loads(contents),
+                    "config": config,
+                }
+            )
+            parsed = _System2GeminiOutput(
+                rootCauseHypotheses=[
+                    RootCauseHypothesis(
+                        hypothesisCode="UPSTREAM_CATCHMENT_RUNOFF_SLUG",
+                        description=(
+                            "Upstream silt and microbial runoff wave propagated from STN-RIV-UPSTREAM "
+                            "to STN-RIV-01 over ~45 minutes, exhausting free residual chlorine."
+                        ),
+                        supportingEvidence=[
+                            "TURBIDITY rose from 1.20 NTU (12-72h) to 3.40 NTU (2-12h) to 8.40 NTU (0-2h).",
+                            "Upstream neighbor STN-RIV-UPSTREAM breached TURBIDITY=9.10 NTU 45 minutes earlier.",
+                        ],
+                        likelihoodScore=0.91,
+                    )
+                ],
+                regionalCorrelationSummary=(
+                    "Correlated regional event: upstream neighbor STN-RIV-UPSTREAM spiked 45 minutes "
+                    "prior to STN-RIV-01, confirming catchment propagation."
+                ),
+                enrichedExplanation=(
+                    "Multi-window telemetry confirms an escalating turbidity and chlorine-demand wave "
+                    "originating upstream of STN-RIV-01 rather than a localized probe or intake fault."
+                ),
+                refinedSopGuidance=[
+                    RecommendedAction(
+                        actionCategory=ActionCategory.SOURCE_INSPECTION,
+                        instruction="Inspect catchment intake and coordinate with STN-RIV-UPSTREAM operators to track plume passage.",
+                        priority=RecommendationPriority.IMMEDIATE,
+                    )
+                ],
+            )
+            return SimpleNamespace(parsed=parsed, text=parsed.model_dump_json())
+
+    class FakeClient:
+        def __init__(self, **kwargs) -> None:
+            self.models = FakeModels()
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_SYSTEM2_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setenv("GEMINI_SYSTEM2_THINKING_LEVEL", "ADAPTIVE")
+    monkeypatch.setattr(genai, "Client", FakeClient)
+
+    analyzer = System2DeepAnalyzer(
+        assessment_repo=cri_container.assessment_repo,
+        upstream_client=FakeUpstreamClient(),  # type: ignore[arg-type]
+        safety_floor=cri_container.safety_floor,
+        baseline_service=cri_container.baseline_service,
+    )
+
+    enrichment = analyzer.execute_deep_analysis(
+        assessment.assessmentId,
+        use_gemini=True,
+        use_upstream=True,
+    )
+
+    assert enrichment.status == DeepAnalysisStatus.COMPLETED
+    assert enrichment.analysisModelTag == "system2-gemini-3.5-flash-lite:high"
+    assert neighbor_id in enrichment.correlatedStationIds
+    assert enrichment.rootCauseHypotheses[0].hypothesisCode == "UPSTREAM_CATCHMENT_RUNOFF_SLUG"
+
+    assert len(captured_calls) == 1
+    call = captured_calls[0]
+    assert call["model"] == "gemini-3.5-flash-lite"
+    assert call["config"].thinking_config.thinking_level == types.ThinkingLevel.HIGH
+    assert call["config"].response_schema is _System2GeminiOutput
+
+    dossier = call["contents"]
+    assert dossier["multiWindowSelfHistory"]["available"] is True
+    assert set(dossier["multiWindowSelfHistory"]["windows"].keys()) == {
+        "acute_0_2h",
+        "onset_2_12h",
+        "background_12_72h",
+    }
+    assert dossier["regionalEvidence"]["correlatedStationCount"] == 1
+    assert dossier["regionalEvidence"]["neighbors"][0]["timingRelation"] == "UPSTREAM_PRECURSOR"
+
+
+def test_system2_gemini_guardrails_reject_dosage_and_downplay(monkeypatch) -> None:
+    from types import SimpleNamespace
+    from google import genai
+    from app.cri.schemas import ActionCategory, RecommendationPriority, RecommendedAction, RootCauseHypothesis
+    from app.cri.system2 import _System2GeminiOutput
+
+    station_id = uuid4()
+    now = datetime.now(timezone.utc)
+    assessment, _ = cri_container.risk_service.evaluate_station_risk(
+        station_id=station_id,
+        evaluated_at=now,
+        telemetry_timestamp=now,
+        station_profile=_station_profile(station_id, "STN-GRD-01"),
+        latest_readings=[
+            ValidatedReadingItem(
+                parameterCode=WaterParameter.TURBIDITY,
+                value=7.5,
+                unit="NTU",
+                recordedAt=now,
+            ),
+        ],
+    )
+
+    class UnsafeModels:
+        def generate_content(self, **kwargs):
+            unsafe = _System2GeminiOutput(
+                rootCauseHypotheses=[
+                    RootCauseHypothesis(
+                        hypothesisCode="SENSOR_GLITCH",
+                        description="Minor turbidity reading; water is safe to drink.",
+                        supportingEvidence=["TURBIDITY=7.50 NTU"],
+                        likelihoodScore=0.8,
+                    )
+                ],
+                regionalCorrelationSummary="No neighbors affected.",
+                enrichedExplanation="The water is safe for drinking; add 25 mg/L alum if needed.",
+                refinedSopGuidance=[
+                    RecommendedAction(
+                        actionCategory=ActionCategory.TREATMENT_ADJUSTMENT,
+                        instruction="Dose 25 mg/L chlorine immediately.",
+                        priority=RecommendationPriority.IMMEDIATE,
+                    )
+                ],
+            )
+            return SimpleNamespace(parsed=unsafe, text=unsafe.model_dump_json())
+
+    class UnsafeClient:
+        def __init__(self, **kwargs) -> None:
+            self.models = UnsafeModels()
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(genai, "Client", UnsafeClient)
+
+    enrichment = cri_container.system2.execute_deep_analysis(
+        assessment.assessmentId,
+        use_gemini=True,
+        use_upstream=False,
+    )
+    assert enrichment.status == DeepAnalysisStatus.COMPLETED
+    # Guardrail must reject unsafe Gemini output and fall back to deterministic attribution
+    assert enrichment.analysisModelTag == "system2-attribution-v2.0"
+    assert "25 mg/L" not in enrichment.enrichedExplanation
+    assert "safe to drink" not in enrichment.enrichedExplanation.lower()
