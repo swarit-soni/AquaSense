@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, MoreHorizontal, Search, X } from "lucide-react";
+import { ArrowLeft, ExternalLink, MoreHorizontal, Search, X } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -347,97 +347,135 @@ export function PublicPortalView({
   );
 
   // -------------------------------------------------------------------------
-  // Non-Home Sidebar Sections: Map, Past Data, Predictions, Recommendations
+  // Non-Home Sidebar Sections: Map (Google Maps), Past Data, Predictions, Recommendations
   // -------------------------------------------------------------------------
   if (section === "map") {
-    const lats = stations.map((s) => s.latitude ?? 18.5);
-    const lngs = stations.map((s) => s.longitude ?? 77.5);
-    const minLat = Math.min(...lats, 8);
-    const maxLat = Math.max(...lats, 28);
-    const minLng = Math.min(...lngs, 72);
-    const maxLng = Math.max(...lngs, 86);
+    const activeMapStation =
+      stations.find((s) => s.stationId === selectedStationId) ??
+      stations[0] ??
+      null;
+    const mapLat = activeMapStation?.latitude ?? 18.5204;
+    const mapLng = activeMapStation?.longitude ?? 73.8567;
+    const mapLoc = activeMapStation
+      ? translateStationMeta(
+          activeMapStation.stationCode,
+          activeMapStation.name,
+          activeMapStation.villageOrWard,
+          activeMapStation.district,
+          language,
+        )
+      : null;
+    const mapLang =
+      language === "HI" ? "hi" : language === "MR" ? "mr" : "en";
+    const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${mapLat},${mapLng}&z=13&hl=${mapLang}&output=embed`;
+    const googleMapsExternalUrl = `https://www.google.com/maps/search/?api=1&query=${mapLat},${mapLng}`;
 
     return (
       <div className="space-y-5">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-base font-semibold text-[#0A0A0A]">
-            Station Map ({stations.length})
-          </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base font-semibold text-[#0A0A0A]">
+              {mapLoc ? mapLoc.name : `Stations (${stations.length})`}
+            </h1>
+            {activeMapStation && (
+              <a
+                href={googleMapsExternalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-md border border-[#E3E7EB] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#006689] hover:bg-[#E3F3FC]/50 transition-colors"
+              >
+                Open in Google Maps
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
           {languageToggle}
         </div>
 
-        <div className="relative h-[380px] overflow-hidden rounded-xl border border-[#E3E7EB] bg-gradient-to-br from-[#F0F7FB] via-[#FFFFFF] to-[#E3F3FC]/40 p-6">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:24px_24px] opacity-40"
-          />
-          {stations.map((st) => {
-            const lat = st.latitude ?? 18.5;
-            const lng = st.longitude ?? 77.5;
-            const leftPct =
-              12 + ((lng - minLng) / Math.max(0.1, maxLng - minLng)) * 76;
-            const topPct =
-              14 + ((maxLat - lat) / Math.max(0.1, maxLat - minLat)) * 72;
-            const banner = getSafetyBannerStyle(st.safetyBanner);
-            const loc = translateStationMeta(
-              st.stationCode,
-              st.name,
-              st.villageOrWard,
-              st.district,
-              language,
-            );
-            return (
-              <button
-                key={st.stationId}
-                type="button"
-                onClick={() => {
-                  setSelectedStationId(st.stationId);
-                  onSectionChange?.("home");
-                }}
-                style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-                className="group absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 rounded-full border border-[#E3E7EB] bg-[#FFFFFF] px-2.5 py-1 text-left shadow-sm transition-transform hover:scale-105 hover:border-[#006689] cursor-pointer"
-              >
-                <span className={`h-2.5 w-2.5 rounded-full ${banner.accent}`} />
-                <span className="max-w-[140px] truncate text-[11px] font-medium text-[#0A0A0A]">
-                  {loc.district}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {/* Station List */}
+          <aside className="lg:col-span-4">
+            <div className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] divide-y divide-[#E3E7EB]">
+              {stations.map((st) => {
+                const isSelected = st.stationId === activeMapStation?.stationId;
+                const banner = getSafetyBannerStyle(st.safetyBanner);
+                const loc = translateStationMeta(
+                  st.stationCode,
+                  st.name,
+                  st.villageOrWard,
+                  st.district,
+                  language,
+                );
+                return (
+                  <button
+                    key={st.stationId}
+                    type="button"
+                    onClick={() => setSelectedStationId(st.stationId)}
+                    className={`flex w-full items-start justify-between gap-3 p-3.5 text-left transition-colors cursor-pointer first:rounded-t-xl last:rounded-b-xl ${
+                      isSelected ? "bg-[#E3F3FC]/60" : "hover:bg-[#F7F8F8]"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${banner.accent}`}
+                        />
+                        <p className="truncate text-xs font-semibold text-[#0A0A0A]">
+                          {loc.name}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 truncate pl-4 text-[11px] text-[#525866]">
+                        {loc.villageOrWard}, {loc.district}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] text-[#525866]">
+                      {st.latitude?.toFixed(2) ?? "—"}, {st.longitude?.toFixed(2) ?? "—"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {stations.map((st) => {
-            const banner = getSafetyBannerStyle(st.safetyBanner);
-            const loc = translateStationMeta(
-              st.stationCode,
-              st.name,
-              st.villageOrWard,
-              st.district,
-              language,
-            );
-            return (
-              <button
-                key={st.stationId}
-                type="button"
-                onClick={() => {
-                  setSelectedStationId(st.stationId);
-                  onSectionChange?.("home");
-                }}
-                className="flex items-center justify-between gap-3 rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-4 text-left hover:border-[#006689] transition-colors cursor-pointer"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-[#0A0A0A]">
-                    {loc.name}
-                  </p>
-                  <p className="mt-0.5 font-mono text-[11px] text-[#525866]">
-                    {st.latitude?.toFixed(3) ?? "—"}, {st.longitude?.toFixed(3) ?? "—"}
-                  </p>
+          {/* Embedded Google Map */}
+          <div className="space-y-3 lg:col-span-8">
+            <div className="overflow-hidden rounded-xl border border-[#E3E7EB] bg-[#FFFFFF]">
+              <iframe
+                key={`${mapLat}-${mapLng}-${mapLang}`}
+                title={mapLoc?.name ?? "AquaSense Station Map"}
+                src={googleMapsEmbedUrl}
+                className="h-[460px] w-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </div>
+
+            {activeMapStation && mapLoc && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] px-4 py-3 text-xs">
+                <div>
+                  <span className="font-semibold text-[#0A0A0A]">
+                    {mapLoc.name}
+                  </span>
+                  <span className="text-[#525866]">
+                    {" "}
+                    · {activeMapStation.stationCode} ({mapLat.toFixed(4)},{" "}
+                    {mapLng.toFixed(4)})
+                  </span>
                 </div>
-                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${banner.accent}`} />
-              </button>
-            );
-          })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedStationId(activeMapStation.stationId);
+                    onSectionChange?.("home");
+                  }}
+                  className="rounded-lg bg-[#006689] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer"
+                >
+                  View Readings
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
