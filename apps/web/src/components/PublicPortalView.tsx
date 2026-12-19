@@ -52,6 +52,8 @@ interface PublicPortalViewProps {
   refreshTick: number;
   section?: string;
   onSectionChange?: (section: string) => void;
+  language: PublicLanguage;
+  onLanguageChange: (lang: PublicLanguage) => void;
 }
 
 type TrendRange = "6H" | "12H" | "24H";
@@ -152,8 +154,9 @@ export function PublicPortalView({
   refreshTick,
   section = "home",
   onSectionChange,
+  language,
+  onLanguageChange,
 }: PublicPortalViewProps) {
-  const [language, setLanguage] = useState<PublicLanguage>("EN");
   const [trendRange, setTrendRange] = useState<TrendRange>("24H");
   const [selectedParam, setSelectedParam] = useState<WaterParameter>("TURBIDITY");
   const [searchQuery, setSearchQuery] = useState("");
@@ -389,7 +392,7 @@ export function PublicPortalView({
         <button
           key={lang.code}
           type="button"
-          onClick={() => setLanguage(lang.code)}
+          onClick={() => onLanguageChange(lang.code)}
           className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
             language === lang.code
               ? "bg-[#006689] text-[#FFFFFF]"
