@@ -19,6 +19,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import type { PublicSafetyBanner } from "@/lib/enums";
+import { StairBacktestPanel } from "./StairBacktestPanel";
 import { StationMap, type MapStationMarker } from "./StationMap";
 import {
   apiFetch,
@@ -819,6 +820,8 @@ export function AnalyticsView({
           </div>
         )}
       </section>
+
+      <StairBacktestPanel />
     </div>
   );
 }

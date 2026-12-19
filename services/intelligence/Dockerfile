@@ -15,6 +15,7 @@ COPY pyproject.toml ./
 RUN uv sync --no-dev --no-install-project
 
 COPY app ./app
+COPY data/public ./data/public
 
 EXPOSE 8000
 
