@@ -43,13 +43,12 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-inter), "Inter", var(--font-plus-jakarta),
-    "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, sans-serif;
+  --font-sans: var(--font-plus-jakarta), "Plus Jakarta Sans", "Inter", system-ui,
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", "Inter",
     system-ui, sans-serif;
-  --font-mono: var(--font-spline-mono), "Spline Sans Mono", ui-monospace,
-    SFMono-Regular, monospace;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
 
   --color-m3-canvas: var(--md-sys-color-background);
   --color-m3-surface: var(--md-sys-color-surface-container-lowest);
