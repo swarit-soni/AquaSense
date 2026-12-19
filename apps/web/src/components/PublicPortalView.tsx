@@ -1,7 +1,20 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, MoreHorizontal, Search, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Droplets,
+  FlaskConical,
+  Layers,
+  MoreHorizontal,
+  Search,
+  ShieldCheck,
+  Thermometer,
+  Waves,
+  Wind,
+  X,
+  Zap,
+} from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -49,6 +62,29 @@ const RANGE_HOURS: Record<TrendRange, number> = {
   "24H": 24,
 };
 
+function getParameterIcon(
+  code: string,
+): React.ComponentType<{ className?: string }> {
+  switch (code) {
+    case "PH":
+      return FlaskConical;
+    case "TURBIDITY":
+      return Waves;
+    case "DISSOLVED_OXYGEN":
+      return Wind;
+    case "TEMPERATURE":
+      return Thermometer;
+    case "TDS":
+      return Layers;
+    case "RESIDUAL_CHLORINE":
+      return ShieldCheck;
+    case "CONDUCTIVITY":
+      return Zap;
+    default:
+      return Droplets;
+  }
+}
+
 function ParameterMetric({
   reading,
   language,
@@ -61,6 +97,7 @@ function ParameterMetric({
   onSelect: () => void;
 }) {
   const copy = PUBLIC_COPY[language];
+  const ParamIcon = getParameterIcon(reading.parameterCode);
   const isOk = reading.bisComplianceStatus === "WITHIN_ACCEPTABLE";
   const isExceed = reading.bisComplianceStatus === "EXCEEDS_PERMISSIBLE";
   const bisText =
@@ -81,12 +118,15 @@ function ParameterMetric({
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-[#525866]">
-          {translateParameter(reading.parameterCode, language)}
+        <span className="inline-flex items-center gap-1.5 text-xs text-[#525866]">
+          <ParamIcon className="h-3.5 w-3.5 shrink-0 text-[#006689]" />
+          <span className="truncate">
+            {translateParameter(reading.parameterCode, language)}
+          </span>
         </span>
         {bisText && (
           <span
-            className={`text-[11px] font-medium tabular-telemetry ${
+            className={`shrink-0 text-[11px] font-medium tabular-telemetry ${
               isExceed
                 ? "text-[#BA1A1A]"
                 : isOk
@@ -409,32 +449,12 @@ export function PublicPortalView({
         };
       });
 
-    const googleMapsExternalUrl =
-      activeMapStation &&
-      typeof activeMapStation.latitude === "number" &&
-      typeof activeMapStation.longitude === "number"
-        ? `https://www.google.com/maps/search/?api=1&query=${activeMapStation.latitude},${activeMapStation.longitude}`
-        : null;
-
     return (
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-base font-semibold text-[#0A0A0A]">
-              {mapLoc ? mapLoc.name : `Stations (${stations.length})`}
-            </h1>
-            {googleMapsExternalUrl && (
-              <a
-                href={googleMapsExternalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-md border border-[#E3E7EB] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#006689] hover:bg-[#E3F3FC]/50 transition-colors"
-              >
-                Open in Google Maps
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
-          </div>
+          <h1 className="text-base font-semibold text-[#0A0A0A]">
+            {mapLoc ? mapLoc.name : `Stations (${stations.length})`}
+          </h1>
           {languageToggle}
         </div>
 

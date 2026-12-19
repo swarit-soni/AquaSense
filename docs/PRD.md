@@ -29,3 +29,33 @@ Enable water operators, lab technicians, water managers, and the public to detec
 13. The system must allow **system admins** to assign user roles and configure alert routing and escalation contacts for each station.
 14. The system must allow **public viewers** to search and view validated water quality readings, contamination risk predictions, and clear *AI-Predicted* versus *Lab-Confirmed* status for any monitored station without logging in.
 15. The system must allow **public viewers** to explore historical water quality trends and download validated station measurements and resolved public advisory summaries.
+
+## 5. Role Workspace Navigation & Views
+Each target user role operates in a dedicated workspace with a role-specific sidebar and bottom profile block:
+
+- **Public Viewer** (*Login-free*):
+  - **Home** — Search bar and monitored station grid; selecting a station reveals validated readings, BIS IS 10500 limits, *AI-Predicted* vs *Lab-Confirmed* status, risk forecast, and trend chart (with EN / हिन्दी / मराठी support).
+  - **Map** — Interactive multi-station Google Map displaying all monitored stations with safety-status pins and deep links.
+  - **Past Data** — Station and parameter historical time-series explorer with downloadable validated measurements (CSV) and resolved advisories (JSON).
+  - **Predictions** — Cross-station contamination risk forecasts, trend directions, and projected time-to-breach.
+  - **Recommendations** — Plain-language citizen safety guidance and resolved public advisories.
+- **Plant & Supply Operator**:
+  - **Home** — Shift overview with assigned station health, open warnings, pending lab requests, and logged shift actions.
+  - **Parameters** — Live `pH`, `turbidity`, `dissolved oxygen`, `temperature`, `TDS`, and `residual chlorine` readings against baselines and BIS IS 10500 limits, paired with a live 6H/12H/24H parameter trend chart.
+  - **Alerts** — Active contamination warnings with plain-language shift explanations, recommended confirmatory tests, treatment/containment steps, and acknowledge / lab-request / resolve controls.
+  - **Treatment Log** — Chronological shift logbook of dosing adjustments, valve isolations, and field containment actions with quick entry.
+- **Lab Technician**:
+  - **Home** — Lab workbench summary showing pending queue counts, priority-site samples, and verification outcomes.
+  - **Queue** — Filterable prioritized confirmatory testing queue with recommended BIS IS 10500 tests and one-click entry into the lab sheet.
+  - **Record Outcome** — Formal BIS IS 10500 confirmatory test sheet with live pass/fail compliance indicators and *Lab-Confirmed* vs *False Alarm* classification.
+  - **Completed Reports** — Archive of finalized lab verifications with sample reference numbers, verdicts, and timestamps.
+- **Water Manager**:
+  - **Home** — Regional KPIs (BIS compliance, priority sites at risk, active & escalated alerts) and escalated critical/priority-site warnings.
+  - **Stations** — Filterable multi-station risk matrix paired with an interactive multi-station regional risk map.
+  - **Trends** — Selectable date-range (`7D`/`30D`/`90D`) risk distribution chart, recurring contamination pattern breakdown, and grounded executive brief & Q&A.
+  - **Reports & Exports** — Cross-station incident resolution log and regulatory CSV/JSON exports.
+- **System Admin**:
+  - **Home** — Network health overview (active vs. maintenance stations, open hardware faults, recent dispatches).
+  - **Stations** — Automated WQMS station registry, station registration form, and BIS IS 10500 parameter threshold reference.
+  - **Hardware** — Isolated probe and gateway maintenance notices (`offline`, `flatlined`, `invalid`) with calibration notes and fault resolution.
+  - **Users & Routing** — Role directory, station alert routing and escalation SLAs, and notification dispatch audit log.
