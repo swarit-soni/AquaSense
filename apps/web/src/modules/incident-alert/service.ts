@@ -514,12 +514,29 @@ export class IncidentLifecycleService {
       return { auth, isStationScoped: false };
     } catch (err) {
       if (isAppError(err) && err.code === "FORBIDDEN_ROLE") {
-        const auth = await this.authorize(
-          sessionToken,
-          ActionType.ACKNOWLEDGE_AND_ACT_ON_ALERT,
-          stationId,
-        );
-        return { auth, isStationScoped: true };
+        if (stationId) {
+          const auth = await this.authorize(
+            sessionToken,
+            ActionType.ACKNOWLEDGE_AND_ACT_ON_ALERT,
+            stationId,
+          );
+          return { auth, isStationScoped: true };
+        }
+        if (this.identityPort.verifySession) {
+          const verified = await this.identityPort.verifySession(sessionToken);
+          if (verified.role === "PLANT_OPERATOR") {
+            return {
+              auth: {
+                allowed: true,
+                userId: verified.userId,
+                role: verified.role,
+                assignedStationIds: verified.assignedStationIds,
+              },
+              isStationScoped: true,
+            };
+          }
+        }
+        throw err;
       }
       throw err;
     }
