@@ -20,6 +20,7 @@ import {
   getRiskLevelStyle,
   type IncidentDto,
   type PublicParameterReadingDto,
+  type PublicStationCardDto,
   type PublicStationOverviewDto,
 } from "./types";
 
@@ -100,6 +101,10 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
   const [incidents, setIncidents] = useState<IncidentDto[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<IncidentDto | null>(null);
+  const [stations, setStations] = useState<PublicStationCardDto[]>([]);
+  const [fallbackStationId, setFallbackStationId] = useState<string | null>(
+    null,
+  );
   const [stationOverview, setStationOverview] =
     useState<PublicStationOverviewDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -186,8 +191,34 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
     };
   }, [selectedId, incidents, token]);
 
+  // Always load monitored stations so live telemetry KPIs populate even with 0 incidents
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<PublicStationCardDto[] | { stations?: PublicStationCardDto[] }>(
+      "/api/v1/public/stations?preferredLanguage=EN",
+    )
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res) ? res : (res.stations ?? []);
+        setStations(list);
+        if (list.length > 0) {
+          setFallbackStationId((prev) =>
+            prev && list.some((s) => s.stationId === prev)
+              ? prev
+              : list[0].stationId,
+          );
+        }
+      })
+      .catch(() => {
+        // Ignore station list errors
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshTick]);
+
   // Fetch live station telemetry for the 4-card KPI strip
-  const activeStationId = selectedDetail?.stationId ?? null;
+  const activeStationId = selectedDetail?.stationId ?? fallbackStationId;
   useEffect(() => {
     if (!activeStationId) {
       setStationOverview(null);
@@ -372,16 +403,18 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
             <h1 className="font-display text-2xl font-bold tracking-tight text-[#000000]">
               Plant & Supply Operator Dashboard
             </h1>
-            {activeIncident && (
+            {(activeIncident?.stationCode || stationOverview?.stationCode) && (
               <span className="rounded-full bg-[#F0F4F7] px-3 py-1 font-mono text-xs font-medium text-[#44474E]">
-                {activeIncident.stationCode}
+                {activeIncident?.stationCode ?? stationOverview?.stationCode}
               </span>
             )}
           </div>
           <p className="mt-1 text-xs text-[#44474E]">
             {activeIncident
               ? `${activeIncident.stationName} · Last update ${formatRelativeTime(activeIncident.updatedAt)}`
-              : "Live WQMS telemetry, AI-predicted contamination risks, and SOP treatment steps"}
+              : stationOverview
+                ? `${stationOverview.stationName} · Validated ${formatRelativeTime(stationOverview.lastValidatedAt)}`
+                : "Live WQMS telemetry, AI-predicted contamination risks, and SOP treatment steps"}
           </p>
         </div>
 
@@ -825,10 +858,28 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                 All Clear — No Active Contamination Warnings
               </p>
               <p className="mt-1 text-xs text-[#44474E]">
-                Use the <strong>Live Simulator</strong> in the left rail to
-                trigger <em>Monsoon Runoff</em> or <em>Chemical Spike</em> and
-                inspect live early-warning forecasts.
+                Use the <strong>Live Demo Simulator</strong> to trigger{" "}
+                <em>Monsoon Runoff</em> or <em>Chemical Spike</em> and inspect
+                live early-warning forecasts.
               </p>
+              {stations.length > 0 && (
+                <div className="mt-4 flex flex-wrap justify-center gap-1.5">
+                  {stations.slice(0, 4).map((st) => (
+                    <button
+                      key={st.stationId}
+                      type="button"
+                      onClick={() => setFallbackStationId(st.stationId)}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        st.stationId === activeStationId
+                          ? "bg-[#006689] text-[#FFFFFF]"
+                          : "bg-[#F0F4F7] text-[#44474E] hover:bg-[#C2E8FF]/60"
+                      }`}
+                    >
+                      {st.stationCode}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -158,7 +158,7 @@ export function AppShell({
     type: "success" | "error";
     text: string;
   } | null>(null);
-  const [showSimulatorBar, setShowSimulatorBar] = useState(false);
+  const [showSimulatorBar, setShowSimulatorBar] = useState(true);
 
   const [loggingInEmail, setLoggingInEmail] = useState<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -683,6 +683,32 @@ export function AppShell({
             );
           })}
         </nav>
+
+        {/* Live Scenario Simulator Bar (Mobile / Narrow Viewports) */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-[#DFE3E7] pt-2.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#001E2B]">
+            <Activity className="h-3.5 w-3.5 text-[#006689]" />
+            Live Demo:
+          </span>
+          {DEMO_SCENARIOS.map((sc) => {
+            const Icon = sc.icon;
+            const isBusy = triggeringScenario === sc.id;
+            return (
+              <button
+                key={sc.id}
+                type="button"
+                disabled={triggeringScenario !== null}
+                onClick={() => void handleTriggerScenario(sc.id)}
+                className={`inline-flex items-center gap-1 rounded-full border border-[#DFE3E7] bg-[#F7F8F8] px-2.5 py-1 text-[11px] font-semibold text-[#000000] transition-colors cursor-pointer disabled:opacity-50 ${sc.accentClass}`}
+              >
+                <Icon
+                  className={`h-3 w-3 shrink-0 ${isBusy ? "animate-spin" : ""}`}
+                />
+                <span>{isBusy ? "Running..." : sc.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </header>
 
       {/* Main Fluid Workspace Area */}
