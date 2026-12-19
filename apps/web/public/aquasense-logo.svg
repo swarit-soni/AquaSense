@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <mask id="cutout-mask">
+      <rect x="0" y="0" width="1000" height="1000" fill="white" />
+      <circle cx="500" cy="555" r="136" fill="black" />
+      <circle cx="500" cy="555" r="102" fill="white" />
+      <g transform="rotate(45 500 555)">
+        <rect x="625" y="541" width="40" height="28" fill="black" />
+        <rect x="660" y="531" width="130" height="48" rx="14" ry="14" fill="black" />
+      </g>
+    </mask>
+  </defs>
+  <g mask="url(#cutout-mask)">
+    <path d="M500 180 C500 180 725 465 725 605 C725 729 624 825 500 825 C376 825 275 729 275 605 C275 465 500 180 500 180 Z" fill="#009FE3" />
+    <circle cx="500" cy="555" r="102" fill="#00B4D8" />
+  </g>
+</svg>

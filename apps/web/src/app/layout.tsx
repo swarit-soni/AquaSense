@@ -10,9 +10,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "AquaSense — Real-Time Drinking Water Quality & Early Warning",
+  title: "AquaSense — Intelligence That Flows.",
   description:
-    "AI-assisted water contamination early warning, BIS IS 10500 lab verification, and login-free public water safety transparency.",
+    "Sense Beyond Sight. AI-assisted drinking water contamination early warning, BIS IS 10500 lab verification, and login-free public water safety transparency.",
 };
 
 export default function RootLayout({

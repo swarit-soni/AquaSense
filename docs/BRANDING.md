@@ -2,6 +2,12 @@
 
 **Source:** APT Discord `#branding` channel + Material Design 3 (M3 Expressive) guidelines.
 
+## Identity & Assets
+- **Name:** AquaSense
+- **Tagline:** *Intelligence That Flows.*
+- **Slogan:** *Sense Beyond Sight.*
+- **Iconmark (SVG):** [aquasense-logo.svg](../apps/web/public/aquasense-logo.svg) & favicon [icon.svg](../apps/web/src/app/icon.svg) (`#009FE3` droplet with `#00B4D8` sensor lens cutout)
+
 ## Color Tokens
 
 | Role | Token | Hex | Usage |

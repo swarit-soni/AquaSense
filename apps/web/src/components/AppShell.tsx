@@ -5,7 +5,6 @@ import {
   Activity,
   BarChart3,
   CloudRain,
-  Droplets,
   FlaskConical,
   Globe,
   KeyRound,
@@ -215,8 +214,12 @@ export function AppShell({
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Brand Emblem */}
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#006689] text-[#FFFFFF]">
-              <Droplets className="h-5 w-5" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#DFE3E7] bg-[#FFFFFF] p-1">
+              <img
+                src="/aquasense-logo.svg"
+                alt="AquaSense iconmark"
+                className="h-8 w-8 object-contain"
+              />
             </div>
             <div>
               <div className="flex items-center gap-2">
@@ -228,7 +231,7 @@ export function AppShell({
                 </span>
               </div>
               <p className="text-xs text-[#44474E]">
-                Real-Time Drinking Water Early Warning
+                Intelligence That Flows. · Sense Beyond Sight.
               </p>
             </div>
           </div>
