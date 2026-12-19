@@ -6,7 +6,7 @@ services:
     dockerfilePath: ./Dockerfile
     plan: free
     region: singapore
-    branch: feat/aquasense-platform
+    branch: main
     healthCheckPath: /health
     envVars:
       - key: GEMINI_MODEL
