@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import { apiFetch, type AuthSession } from "@/components/types";
+import type { PublicLanguage } from "@/components/public-i18n";
 import type { UserRole } from "@/lib/enums";
 
 export const SESSION_STORAGE_KEY = "aquasense_session_v1";
@@ -50,6 +51,8 @@ interface SessionContextValue {
   session: AuthSession | null;
   isHydrated: boolean;
   refreshTick: number;
+  language: PublicLanguage;
+  setLanguage: (lang: PublicLanguage) => void;
   setSession: (next: AuthSession | null) => void;
   logout: () => Promise<void>;
   triggerRefresh: () => void;
@@ -61,6 +64,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setSessionState] = useState<AuthSession | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
+  const [language, setLanguage] = useState<PublicLanguage>("EN");
 
   useEffect(() => {
     try {
@@ -122,6 +126,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         session,
         isHydrated,
         refreshTick,
+        language,
+        setLanguage,
         setSession,
         logout,
         triggerRefresh,
