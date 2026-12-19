@@ -9,7 +9,12 @@ export async function GET() {
     checkDatabaseHealth(),
     intelligenceClient
       .health()
-      .then((res) => ({ reachable: true, status: res.status }))
+      .then((res) => ({
+        reachable: true,
+        status: res.status,
+        version: res.version,
+        geminiConfigured: res.geminiConfigured,
+      }))
       .catch((err) => ({
         reachable: false,
         status: "unreachable",

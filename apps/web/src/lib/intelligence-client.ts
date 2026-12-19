@@ -255,6 +255,8 @@ export interface IntelligenceHealthDto {
   status: string;
   service: string;
   version?: string;
+  timestamp?: string;
+  geminiConfigured?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -270,9 +272,13 @@ export interface IntelligenceClientConfig {
 }
 
 const DEFAULT_INTELLIGENCE_URL = "http://localhost:8000";
-/** Strictly under 2s for System-1 fast-path calls. */
-export const DEFAULT_SYSTEM1_TIMEOUT_MS = 1_800;
-const DEFAULT_STANDARD_TIMEOUT_MS = 5_000;
+/** Cross-region System-1 timeout budget (configurable via INTELLIGENCE_SYSTEM1_TIMEOUT_MS). */
+export const DEFAULT_SYSTEM1_TIMEOUT_MS = Number(
+  process.env.INTELLIGENCE_SYSTEM1_TIMEOUT_MS ?? 4_000,
+);
+const DEFAULT_STANDARD_TIMEOUT_MS = Number(
+  process.env.INTELLIGENCE_TIMEOUT_MS ?? 8_000,
+);
 
 export class IntelligenceClient {
   private readonly baseUrl: string;
@@ -369,10 +375,17 @@ export class IntelligenceClient {
 
         try {
           const payload = (await response.json()) as {
+            errorCode?: string;
+            message?: string;
+            details?: Record<string, unknown>;
             error?: { code?: string; message?: string; details?: Record<string, unknown> };
             detail?: string | { code?: string; message?: string };
           };
-          if (payload.error?.code) {
+          if (payload.errorCode) {
+            errorCode = payload.errorCode as AppErrorCode;
+            errorMessage = payload.message ?? errorMessage;
+            details = payload.details;
+          } else if (payload.error?.code) {
             errorCode = payload.error.code as AppErrorCode;
             errorMessage = payload.error.message ?? errorMessage;
             details = payload.error.details;
@@ -431,29 +444,38 @@ export class IntelligenceClient {
     stationId: string,
     payload?: {
       evaluatedAt?: string;
+      telemetryTimestamp?: string;
+      stationProfile?: Record<string, unknown>;
       stationMetadata?: Record<string, unknown>;
       latestReadings?: unknown[];
+      recentHistory?: unknown[];
       recentReadings?: unknown[];
     },
   ): Promise<RiskAssessmentDetailDto> {
-    return this.request<RiskAssessmentDetailDto>(
-      `/api/v1/cri/stations/${encodeURIComponent(stationId)}/evaluate`,
-      {
-        method: "POST",
-        body: payload ?? {},
-        timeoutMs: this.system1TimeoutMs,
-      },
-    );
+    const body: Record<string, unknown> = { stationId };
+    if (payload?.evaluatedAt) body.evaluatedAt = payload.evaluatedAt;
+    if (payload?.telemetryTimestamp) body.telemetryTimestamp = payload.telemetryTimestamp;
+    const stationProfile = payload?.stationProfile ?? payload?.stationMetadata;
+    if (stationProfile) body.stationProfile = stationProfile;
+    if (payload?.latestReadings) body.latestReadings = payload.latestReadings;
+    const recentHistory = payload?.recentHistory ?? payload?.recentReadings;
+    if (recentHistory) body.recentHistory = recentHistory;
+
+    return this.request<RiskAssessmentDetailDto>("/api/v1/cri/evaluate", {
+      method: "POST",
+      body,
+      timeoutMs: this.system1TimeoutMs,
+    });
   }
 
   async getLatestRiskAssessment(
     stationId: string,
     includeDeepAnalysis = true,
   ): Promise<RiskAssessmentDetailDto> {
-    const qs = `?include_deep_analysis=${includeDeepAnalysis ? "true" : "false"}`;
+    const qs = `?includeDeepAnalysis=${includeDeepAnalysis ? "true" : "false"}`;
     try {
       return await this.request<RiskAssessmentDetailDto>(
-        `/api/v1/cri/stations/${encodeURIComponent(stationId)}/risk/latest${qs}`,
+        `/api/v1/cri/stations/${encodeURIComponent(stationId)}/latest${qs}`,
         { timeoutMs: this.system1TimeoutMs },
       );
     } catch (err) {
@@ -469,7 +491,7 @@ export class IntelligenceClient {
     assessmentId: string,
     includeDeepAnalysis = true,
   ): Promise<RiskAssessmentDetailDto> {
-    const qs = `?include_deep_analysis=${includeDeepAnalysis ? "true" : "false"}`;
+    const qs = `?includeDeepAnalysis=${includeDeepAnalysis ? "true" : "false"}`;
     try {
       return await this.request<RiskAssessmentDetailDto>(
         `/api/v1/cri/assessments/${encodeURIComponent(assessmentId)}${qs}`,
@@ -488,26 +510,66 @@ export class IntelligenceClient {
     stationIds: string[],
     minRiskLevel?: RiskLevel,
   ): Promise<StationRiskSummaryDto[]> {
+    if (stationIds.length === 0) {
+      return [];
+    }
+    const riskOrder: Record<string, number> = {
+      LOW: 0,
+      MODERATE: 1,
+      HIGH: 2,
+      CRITICAL: 3,
+    };
+    const minRank = minRiskLevel ? (riskOrder[minRiskLevel] ?? 0) : 0;
+
     try {
-      return await this.request<StationRiskSummaryDto[]>(
-        "/api/v1/cri/stations/risk/summary",
+      const remoteSummaries = await this.request<StationRiskSummaryDto[]>(
+        "/api/v1/cri/stations/summary",
         {
           method: "POST",
           body: { stationIds, ...(minRiskLevel ? { minRiskLevel } : {}) },
           timeoutMs: this.system1TimeoutMs,
         },
       );
+      // If Render's ephemeral in-memory store restarted and has no assessment yet for
+      // a station that we already evaluated locally, enrich from localStore so dashboards
+      // stay continuous until the next evaluation cycle.
+      if (this.localStore.latestByStation.size === 0) {
+        return remoteSummaries;
+      }
+      return remoteSummaries.map((item) => {
+        if (item.hasAssessment) {
+          return item;
+        }
+        const cached = this.localStore.latestByStation.get(item.stationId);
+        if (!cached || (riskOrder[cached.riskLevel] ?? 0) < minRank) {
+          return item;
+        }
+        return {
+          stationId: item.stationId,
+          hasAssessment: true,
+          latestAssessmentId: cached.assessmentId,
+          riskLevel: cached.riskLevel,
+          riskScore: cached.riskScore,
+          trendDirection: cached.trendDirection,
+          warningCriteriaMet: cached.warningCriteriaMet,
+          detectedPatternType: cached.detectedPatternType,
+          predictedTimeToBreachMinutes: cached.predictedTimeToBreachMinutes,
+          projectedBreachParameter: cached.projectedBreachParameter,
+          confidenceScore: cached.confidenceScore,
+          evaluationMode: cached.evaluationMode,
+          safetyFloorOverrideApplied: cached.safetyFloorOverrideApplied,
+          deepAnalysisStatus: cached.deepAnalysisStatus,
+          plainLanguageExplanation: cached.plainLanguageExplanation,
+          localizedSummaries: cached.localizedSummaries,
+          evaluatedAt: cached.evaluatedAt,
+          telemetryTimestamp: cached.telemetryTimestamp,
+          baselineMaturity: cached.baselineMaturity,
+        };
+      });
     } catch (err) {
       if (this.localStore.latestByStation.size === 0) {
         throw err;
       }
-      const riskOrder: Record<string, number> = {
-        LOW: 0,
-        MODERATE: 1,
-        HIGH: 2,
-        CRITICAL: 3,
-      };
-      const minRank = minRiskLevel ? (riskOrder[minRiskLevel] ?? 0) : 0;
       const summaries: StationRiskSummaryDto[] = [];
       for (const sid of stationIds) {
         const a = this.localStore.latestByStation.get(sid);
@@ -556,12 +618,12 @@ export class IntelligenceClient {
     toTimestamp: string,
   ): Promise<StationRiskHistoryDto> {
     const params = new URLSearchParams({
-      from_timestamp: fromTimestamp,
-      to_timestamp: toTimestamp,
+      fromTimestamp,
+      toTimestamp,
     });
     try {
       return await this.request<StationRiskHistoryDto>(
-        `/api/v1/cri/stations/${encodeURIComponent(stationId)}/risk/history?${params.toString()}`,
+        `/api/v1/cri/stations/${encodeURIComponent(stationId)}/history?${params.toString()}`,
       );
     } catch (err) {
       const cached = this.localStore.historyByStation.get(stationId);
@@ -605,13 +667,24 @@ export class IntelligenceClient {
 
   async recomputeStationBaseline(
     stationId: string,
-    payload?: { lookbackDays?: number; asOfTimestamp?: string; readings?: unknown[] },
+    payload?: {
+      lookbackDays?: number;
+      asOfTimestamp?: string;
+      readings?: unknown[];
+      historicalReadings?: unknown[];
+    },
   ): Promise<StationBaselineProfileDto> {
+    const body: Record<string, unknown> = { stationId };
+    if (payload?.lookbackDays !== undefined) body.lookbackDays = payload.lookbackDays;
+    if (payload?.asOfTimestamp) body.asOfTimestamp = payload.asOfTimestamp;
+    const historicalReadings = payload?.historicalReadings ?? payload?.readings;
+    if (historicalReadings) body.historicalReadings = historicalReadings;
+
     return this.request<StationBaselineProfileDto>(
       `/api/v1/cri/stations/${encodeURIComponent(stationId)}/baselines/recompute`,
       {
         method: "POST",
-        body: payload ?? {},
+        body,
       },
     );
   }
@@ -623,12 +696,23 @@ export class IntelligenceClient {
     toTimestamp: string;
     patternType?: ContaminationPatternType;
   }): Promise<RecurringPatternSummaryDto[]> {
+    const qs = new URLSearchParams({
+      fromTimestamp: params.fromTimestamp,
+      toTimestamp: params.toTimestamp,
+    });
+    if (params.stationId) {
+      qs.set("stationId", params.stationId);
+    }
+    if (params.stationIds && params.stationIds.length > 0) {
+      for (const sid of params.stationIds) {
+        qs.append("stationIds", sid);
+      }
+    }
+    if (params.patternType) {
+      qs.set("patternType", params.patternType);
+    }
     return this.request<RecurringPatternSummaryDto[]>(
-      "/api/v1/cri/patterns/recurring",
-      {
-        method: "POST",
-        body: params,
-      },
+      `/api/v1/cri/patterns?${qs.toString()}`,
     );
   }
 
@@ -647,7 +731,7 @@ export class IntelligenceClient {
       `/api/v1/cri/assessments/${encodeURIComponent(assessmentId)}/deep-analysis`,
       {
         method: "POST",
-        body: reason ? { reason } : {},
+        body: { assessmentId, ...(reason ? { reason } : {}) },
       },
     );
   }
@@ -686,11 +770,11 @@ export class IntelligenceClient {
     payload: SynthesizeNarrativeRequestDto,
   ): Promise<SynthesizeNarrativeResponseDto> {
     return this.request<SynthesizeNarrativeResponseDto>(
-      "/api/v1/llm/synthesize",
+      "/api/v1/llm/synthesize-narrative",
       {
         method: "POST",
         body: payload,
-        timeoutMs: 8_000,
+        timeoutMs: 10_000,
       },
     );
   }

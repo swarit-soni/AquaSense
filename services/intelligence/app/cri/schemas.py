@@ -7,7 +7,7 @@ from enum import Enum
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class CRIError(Exception):
@@ -212,6 +212,11 @@ class StationProfileInput(BaseModel):
     isPrioritySite: bool = False
     prioritySiteType: str | None = None
     expectedReportingIntervalMinutes: int = 15
+
+    @field_validator("name", "district", "blockOrUlb", mode="before")
+    @classmethod
+    def _coerce_null_str(cls, v: Any) -> str:
+        return "" if v is None else str(v)
 
 
 class BisParameterResultInput(BaseModel):
