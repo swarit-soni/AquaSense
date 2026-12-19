@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type { LabVerdict } from "@/lib/enums";
 import {
@@ -100,8 +101,12 @@ export function LabQueueView({
   section = "home",
   onSectionChange,
 }: LabQueueViewProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestParam = searchParams.get("request");
+
   const [queue, setQueue] = useState<LabQueueItemDto[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(requestParam);
   const [priorityOnly, setPriorityOnly] = useState(false);
   const [completedReports, setCompletedReports] = useState<
     CompletedLabRecord[]
@@ -473,7 +478,9 @@ export function LabQueueView({
                     type="button"
                     onClick={() => {
                       setSelectedId(req.requestId);
-                      onSectionChange?.("outcome");
+                      router.push(
+                        `/lab?section=outcome&request=${encodeURIComponent(req.requestId)}`,
+                      );
                     }}
                     className="rounded-lg bg-[#006689] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] cursor-pointer"
                   >

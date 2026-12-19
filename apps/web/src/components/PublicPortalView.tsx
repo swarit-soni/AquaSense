@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Droplets,
@@ -54,6 +56,7 @@ interface PublicPortalViewProps {
   onSectionChange?: (section: string) => void;
   language: PublicLanguage;
   onLanguageChange: (lang: PublicLanguage) => void;
+  initialStationId?: string | null;
 }
 
 type TrendRange = "6H" | "12H" | "24H";
@@ -156,17 +159,27 @@ export function PublicPortalView({
   onSectionChange,
   language,
   onLanguageChange,
+  initialStationId = null,
 }: PublicPortalViewProps) {
-  const [trendRange, setTrendRange] = useState<TrendRange>("24H");
-  const [selectedParam, setSelectedParam] = useState<WaterParameter>("TURBIDITY");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialRangeParam = searchParams.get("range");
+  const initialParamCode = searchParams.get("param");
+
+  const [trendRange, setTrendRange] = useState<TrendRange>(
+    initialRangeParam === "6H" || initialRangeParam === "12H"
+      ? initialRangeParam
+      : "24H",
+  );
+  const [selectedParam, setSelectedParam] = useState<WaterParameter>(
+    (initialParamCode as WaterParameter) || "TURBIDITY",
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityOnly, setPriorityOnly] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [stations, setStations] = useState<PublicStationCardDto[]>([]);
-  const [selectedStationId, setSelectedStationId] = useState<string | null>(
-    null,
-  );
+  const selectedStationId = initialStationId ?? null;
   const [mapSelectedStationId, setMapSelectedStationId] = useState<
     string | null
   >(null);
@@ -227,9 +240,6 @@ export function PublicPortalView({
       setStations(stationList);
       setAdvisories(advisoryList);
 
-      setSelectedStationId((prev) =>
-        prev && stationList.some((s) => s.stationId === prev) ? prev : null,
-      );
       setMapSelectedStationId((prev) =>
         prev && stationList.some((s) => s.stationId === prev) ? prev : null,
       );
@@ -530,8 +540,9 @@ export function PublicPortalView({
                 <button
                   type="button"
                   onClick={() => {
-                    setSelectedStationId(activeMapStation.stationId);
-                    onSectionChange?.("home");
+                    router.push(
+                      `/public/stations/${encodeURIComponent(activeMapStation.stationId)}`,
+                    );
                   }}
                   className="rounded-lg bg-[#006689] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer"
                 >
@@ -731,8 +742,9 @@ export function PublicPortalView({
                 key={st.stationId}
                 type="button"
                 onClick={() => {
-                  setSelectedStationId(st.stationId);
-                  onSectionChange?.("home");
+                  router.push(
+                    `/public/stations/${encodeURIComponent(st.stationId)}`,
+                  );
                 }}
                 className="flex flex-col justify-between rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 text-left hover:border-[#006689] transition-colors cursor-pointer"
               >
@@ -971,14 +983,11 @@ export function PublicPortalView({
               );
 
               return (
-                <button
+                <Link
                   key={st.stationId}
-                  type="button"
-                  onClick={() => {
-                    setExportMenuOpen(false);
-                    setSelectedStationId(st.stationId);
-                  }}
-                  className="flex flex-col justify-between rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 text-left transition-colors hover:border-[#006689] cursor-pointer"
+                  href={`/public/stations/${encodeURIComponent(st.stationId)}`}
+                  onClick={() => setExportMenuOpen(false)}
+                  className="flex flex-col justify-between rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 text-left transition-colors hover:border-[#006689]"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -1014,7 +1023,7 @@ export function PublicPortalView({
                           )}
                     </span>
                   </div>
-                </button>
+                </Link>
               );
             })}
           </div>
@@ -1049,17 +1058,14 @@ export function PublicPortalView({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => {
-            setSelectedStationId(null);
-            setExportMenuOpen(false);
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer"
+        <Link
+          href="/public"
+          onClick={() => setExportMenuOpen(false)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {copy.allStations}
-        </button>
+        </Link>
 
         {languageToggle}
       </div>

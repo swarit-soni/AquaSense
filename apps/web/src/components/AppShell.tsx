@@ -1,17 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
-  BarChart3,
   ClipboardCheck,
   Cpu,
-  Droplets,
   FileCheck2,
   FileText,
-  FlaskConical,
-  Globe,
   History,
   Home,
   LayoutGrid,
@@ -20,19 +18,17 @@ import {
   MapPin,
   NotebookPen,
   Radio,
-  Settings,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   TrendingUp,
   Users,
 } from "lucide-react";
+import { useSession } from "@/components/SessionProvider";
 import type { PublicLanguage } from "./public-i18n";
 import {
-  DEMO_ACCOUNTS,
   apiFetch,
   type ActiveRoleTab,
-  type AuthSession,
   type DemoScenario,
 } from "./types";
 
@@ -105,7 +101,11 @@ export const ROLE_NAV_ITEMS: Record<ActiveRoleTab, SidebarNavItem[]> = {
     },
     {
       id: "outcome",
-      label: { EN: "Record Outcome", HI: "परिणाम दर्ज करें", MR: "निष्कर्ष नोंदवा" },
+      label: {
+        EN: "Record Outcome",
+        HI: "परिणाम दर्ज करें",
+        MR: "निष्कर्ष नोंदवा",
+      },
       icon: ClipboardCheck,
     },
     {
@@ -132,7 +132,11 @@ export const ROLE_NAV_ITEMS: Record<ActiveRoleTab, SidebarNavItem[]> = {
     },
     {
       id: "reports",
-      label: { EN: "Reports & Exports", HI: "रिपोर्ट व निर्यात", MR: "अहवाल व निर्यात" },
+      label: {
+        EN: "Reports & Exports",
+        HI: "रिपोर्ट व निर्यात",
+        MR: "अहवाल व निर्यात",
+      },
       icon: FileText,
     },
   ],
@@ -154,7 +158,11 @@ export const ROLE_NAV_ITEMS: Record<ActiveRoleTab, SidebarNavItem[]> = {
     },
     {
       id: "routing",
-      label: { EN: "Users & Routing", HI: "उपयोगकर्ता व रूटिंग", MR: "वापरकर्ते व रूटिंग" },
+      label: {
+        EN: "Users & Routing",
+        HI: "उपयोगकर्ता व रूटिंग",
+        MR: "वापरकर्ते व रूटिंग",
+      },
       icon: Users,
     },
   ],
@@ -174,8 +182,6 @@ const ROLE_WORKSPACE_TITLE: Record<
 const SHELL_COPY: Record<
   PublicLanguage,
   {
-    selectRole: string;
-    opening: string;
     publicViewer: string;
     openAccess: string;
     switchRole: string;
@@ -186,8 +192,6 @@ const SHELL_COPY: Record<
   }
 > = {
   EN: {
-    selectRole: "Select a role to enter",
-    opening: "Opening...",
     publicViewer: "Public Viewer",
     openAccess: "Open Access",
     switchRole: "Switch Role",
@@ -197,8 +201,6 @@ const SHELL_COPY: Record<
     dismiss: "Dismiss",
   },
   HI: {
-    selectRole: "प्रवेश करने के लिए भूमिका चुनें",
-    opening: "खुल रहा है...",
     publicViewer: "नागरिक दर्शक",
     openAccess: "खुली पहुँच",
     switchRole: "भूमिका बदलें",
@@ -208,8 +210,6 @@ const SHELL_COPY: Record<
     dismiss: "बंद करें",
   },
   MR: {
-    selectRole: "प्रवेश करण्यासाठी भूमिका निवडा",
-    opening: "उघडत आहे...",
     publicViewer: "सार्वजनिक दर्शक",
     openAccess: "मुक्त प्रवेश",
     switchRole: "भूमिका बदला",
@@ -219,85 +219,6 @@ const SHELL_COPY: Record<
     dismiss: "बंद करा",
   },
 };
-
-interface AppShellProps {
-  activeTab: ActiveRoleTab;
-  activeSection: string;
-  onSectionChange: (section: string) => void;
-  language: PublicLanguage;
-  onLanguageChange: (lang: PublicLanguage) => void;
-  session: AuthSession | null;
-  showLogin: boolean;
-  onOpenLogin: () => void;
-  onEnterPublic: () => void;
-  onLoginSuccess: (session: AuthSession, targetTab?: ActiveRoleTab) => void;
-  onLogout: () => Promise<void>;
-  onScenarioTriggered: () => void;
-  children: React.ReactNode;
-}
-
-const VIEW_CARDS: Array<{
-  id: ActiveRoleTab;
-  title: Record<PublicLanguage, string>;
-  subtitle: Record<PublicLanguage, string>;
-  email?: string;
-  icon: React.ComponentType<{ className?: string }>;
-}> = [
-  {
-    id: "PUBLIC",
-    title: { EN: "Public Portal", HI: "जन पोर्टल", MR: "सार्वजनिक पोर्टल" },
-    subtitle: {
-      EN: "Station safety & trends",
-      HI: "स्टेशन सुरक्षा व रुझान",
-      MR: "स्टेशन सुरक्षा व कल",
-    },
-    icon: Globe,
-  },
-  {
-    id: "OPERATOR",
-    title: { EN: "Plant Operator", HI: "संयंत्र संचालक", MR: "प्लांट ऑपरेटर" },
-    subtitle: {
-      EN: "Live telemetry & alerts",
-      HI: "लाइव रीडिंग व चेतावनियाँ",
-      MR: "थेट मोजमाप व इशारे",
-    },
-    email: DEMO_ACCOUNTS[0].email,
-    icon: Droplets,
-  },
-  {
-    id: "LAB",
-    title: { EN: "Lab Technician", HI: "लैब तकनीशियन", MR: "लॅब तंत्रज्ञ" },
-    subtitle: {
-      EN: "BIS IS 10500 verification",
-      HI: "BIS IS 10500 सत्यापन",
-      MR: "BIS IS 10500 पडताळणी",
-    },
-    email: DEMO_ACCOUNTS[1].email,
-    icon: FlaskConical,
-  },
-  {
-    id: "ANALYTICS",
-    title: { EN: "Water Manager", HI: "जल प्रबंधक", MR: "जल व्यवस्थापक" },
-    subtitle: {
-      EN: "Regional risk & escalations",
-      HI: "क्षेत्रीय जोखिम व समीक्षा",
-      MR: "प्रादेशिक धोका व आढावा",
-    },
-    email: DEMO_ACCOUNTS[2].email,
-    icon: BarChart3,
-  },
-  {
-    id: "ADMIN",
-    title: { EN: "System Admin", HI: "सिस्टम एडमिन", MR: "सिस्टम ॲडमिन" },
-    subtitle: {
-      EN: "Stations & probe faults",
-      HI: "स्टेशन व सेंसर रखरखाव",
-      MR: "स्टेशन व सेन्सर देखभाल",
-    },
-    email: DEMO_ACCOUNTS[3].email,
-    icon: Settings,
-  },
-];
 
 const DEMO_SCENARIOS: Array<{ id: DemoScenario; label: string }> = [
   { id: "MONSOON_RUNOFF", label: "Monsoon Runoff" },
@@ -315,48 +236,43 @@ function getInitials(name: string): string {
     .join("");
 }
 
-export function AppShell({
-  activeTab,
-  activeSection,
-  onSectionChange,
-  language,
-  onLanguageChange,
-  session,
-  showLogin,
-  onOpenLogin,
-  onEnterPublic,
-  onLoginSuccess,
-  onLogout,
-  onScenarioTriggered,
-  children,
-}: AppShellProps) {
+function getWorkspaceFromPathname(pathname: string): {
+  activeTab: ActiveRoleTab;
+  basePath: string;
+} {
+  if (pathname === "/operator" || pathname.startsWith("/operator/")) {
+    return { activeTab: "OPERATOR", basePath: "/operator" };
+  }
+  if (pathname === "/lab" || pathname.startsWith("/lab/")) {
+    return { activeTab: "LAB", basePath: "/lab" };
+  }
+  if (pathname === "/manager" || pathname.startsWith("/manager/")) {
+    return { activeTab: "ANALYTICS", basePath: "/manager" };
+  }
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return { activeTab: "ADMIN", basePath: "/admin" };
+  }
+  return { activeTab: "PUBLIC", basePath: "/public" };
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { session, language, logout, triggerRefresh } = useSession();
+
+  const { activeTab, basePath } = getWorkspaceFromPathname(pathname);
+  const activeSection = searchParams.get("section") ?? "home";
   const shellCopy = SHELL_COPY[language];
-  const [loadingTab, setLoadingTab] = useState<ActiveRoleTab | null>(null);
-  const [loginError, setLoginError] = useState<string | null>(null);
 
   const [demoMenuOpen, setDemoMenuOpen] = useState(false);
   const [triggeringScenario, setTriggeringScenario] =
     useState<DemoScenario | null>(null);
   const [scenarioNotice, setScenarioNotice] = useState<string | null>(null);
 
-  async function handleSelectViewCard(card: (typeof VIEW_CARDS)[number]) {
-    if (!card.email) {
-      onEnterPublic();
-      return;
-    }
-    setLoadingTab(card.id);
-    setLoginError(null);
-    try {
-      const result = await apiFetch<AuthSession>("/api/v1/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email: card.email, password: "aquasense123" }),
-      });
-      onLoginSuccess(result, card.id);
-    } catch (err) {
-      setLoginError(err instanceof Error ? err.message : "Failed to sign in");
-    } finally {
-      setLoadingTab(null);
-    }
+  async function handleLogout() {
+    await logout();
+    router.push("/");
   }
 
   async function handleTriggerScenario(scenario: DemoScenario) {
@@ -377,7 +293,7 @@ export function AppShell({
           `Applied ${scenario.replace(/_/g, " ").toLowerCase()}.`,
       );
       setDemoMenuOpen(false);
-      onScenarioTriggered();
+      triggerRefresh();
     } catch (err) {
       setScenarioNotice(
         err instanceof Error ? err.message : "Failed to run scenario",
@@ -387,97 +303,6 @@ export function AppShell({
     }
   }
 
-  // -------------------------------------------------------------------------
-  // 5-Card Prototype View Selector (bigger iconmark + primary gradient cloud)
-  // -------------------------------------------------------------------------
-  if (showLogin) {
-    return (
-      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#F7F8F8] px-5 py-12 text-[#0A0A0A]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
-        >
-          <div className="h-[440px] w-[780px] rounded-full bg-gradient-to-tr from-[#006689]/30 via-[#009FE3]/25 to-[#C2E8FF]/60 blur-3xl" />
-          <div className="absolute -translate-x-44 translate-y-16 h-[280px] w-[420px] rounded-full bg-[#006689]/20 blur-3xl" />
-          <div className="absolute translate-x-44 -translate-y-16 h-[260px] w-[400px] rounded-full bg-[#00B4D8]/25 blur-3xl" />
-        </div>
-
-        <div className="relative z-10 w-full max-w-5xl">
-          <div className="mb-10 flex flex-col items-center text-center">
-            <img
-              src="/aquasense-logo.svg"
-              alt="AquaSense"
-              className="h-16 w-16 object-contain"
-            />
-            <h1 className="mt-4 font-display text-2xl font-semibold tracking-tight text-[#0A0A0A]">
-              AquaSense
-            </h1>
-            <p className="mt-1 text-xs text-[#525866]">
-              {shellCopy.selectRole}
-            </p>
-            <div className="mt-3 inline-flex rounded-lg border border-[#E3E7EB] bg-[#FFFFFF]/90 p-0.5">
-              {(
-                [
-                  { code: "EN", label: "EN" },
-                  { code: "HI", label: "हिन्दी" },
-                  { code: "MR", label: "मराठी" },
-                ] as const
-              ).map((lang) => (
-                <button
-                  key={lang.code}
-                  type="button"
-                  onClick={() => onLanguageChange(lang.code)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                    language === lang.code
-                      ? "bg-[#006689] text-[#FFFFFF]"
-                      : "text-[#525866] hover:text-[#0A0A0A]"
-                  }`}
-                >
-                  {lang.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
-            {VIEW_CARDS.map((card) => {
-              const Icon = card.icon;
-              const isBusy = loadingTab === card.id;
-              return (
-                <button
-                  key={card.id}
-                  type="button"
-                  disabled={loadingTab !== null}
-                  onClick={() => void handleSelectViewCard(card)}
-                  className="group flex flex-col items-start rounded-2xl border border-[#E3E7EB]/90 bg-[#FFFFFF]/95 p-5 text-left shadow-sm backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#006689] cursor-pointer disabled:opacity-60"
-                >
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#E3F3FC] text-[#006689] transition-colors group-hover:bg-[#006689] group-hover:text-[#FFFFFF]">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span className="mt-4 text-sm font-semibold text-[#0A0A0A]">
-                    {isBusy ? shellCopy.opening : card.title[language]}
-                  </span>
-                  <span className="mt-1 text-xs text-[#525866]">
-                    {card.subtitle[language]}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {loginError && (
-            <p className="mx-auto mt-4 max-w-md rounded-lg bg-[#FDE8E6] px-3.5 py-2 text-center text-xs font-medium text-[#7F1D1D]">
-              {loginError}
-            </p>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  // -------------------------------------------------------------------------
-  // Per-View Sidebar AppShell (No top header, profile pinned to bottom)
-  // -------------------------------------------------------------------------
   const navItems = ROLE_NAV_ITEMS[activeTab];
   const workspaceTitle = ROLE_WORKSPACE_TITLE[activeTab][language];
   const profileName =
@@ -492,11 +317,7 @@ export function AppShell({
       {/* Role-Specific Left Sidebar (Desktop) */}
       <aside className="hidden w-56 shrink-0 flex-col justify-between border-r border-[#E3E7EB] bg-[#FFFFFF] px-3 py-5 md:flex md:sticky md:top-0 md:h-screen">
         <div>
-          <button
-            type="button"
-            onClick={onOpenLogin}
-            className="flex items-center gap-2.5 px-2.5 text-left cursor-pointer"
-          >
+          <Link href="/" className="flex items-center gap-2.5 px-2.5 text-left">
             <img
               src="/aquasense-logo.svg"
               alt="AquaSense"
@@ -510,18 +331,21 @@ export function AppShell({
                 {workspaceTitle}
               </p>
             </div>
-          </button>
+          </Link>
 
           <nav aria-label={workspaceTitle} className="mt-7 space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = activeSection === item.id;
+              const href =
+                item.id === "home"
+                  ? basePath
+                  : `${basePath}?section=${encodeURIComponent(item.id)}`;
               return (
-                <button
+                <Link
                   key={item.id}
-                  type="button"
-                  onClick={() => onSectionChange(item.id)}
-                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                  href={href}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
                     isActive
                       ? "bg-[#E3F3FC] text-[#001E2B]"
                       : "text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A]"
@@ -533,7 +357,7 @@ export function AppShell({
                     }`}
                   />
                   <span className="truncate">{item.label[language]}</span>
-                </button>
+                </Link>
               );
             })}
           </nav>
@@ -577,14 +401,13 @@ export function AppShell({
           </div>
 
           <div className="mt-3 flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onOpenLogin}
-              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-2.5 py-1.5 text-[11px] font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer"
+            <Link
+              href="/"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-2.5 py-1.5 text-[11px] font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors"
             >
               <LayoutGrid className="h-3.5 w-3.5 text-[#525866]" />
               {shellCopy.switchRole}
-            </button>
+            </Link>
 
             <button
               type="button"
@@ -603,7 +426,7 @@ export function AppShell({
             {session && activeTab !== "PUBLIC" && (
               <button
                 type="button"
-                onClick={() => void onLogout()}
+                onClick={() => void handleLogout()}
                 title="Sign out"
                 aria-label="Sign out"
                 className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] text-[#525866] hover:text-[#BA1A1A] transition-colors cursor-pointer"
@@ -643,28 +466,30 @@ export function AppShell({
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
+          const href =
+            item.id === "home"
+              ? basePath
+              : `${basePath}?section=${encodeURIComponent(item.id)}`;
           return (
-            <button
+            <Link
               key={item.id}
-              type="button"
-              onClick={() => onSectionChange(item.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-medium cursor-pointer ${
+              href={href}
+              className={`flex flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-medium ${
                 isActive ? "text-[#006689]" : "text-[#525866]"
               }`}
             >
               <Icon className="h-4 w-4" />
               <span>{item.label[language]}</span>
-            </button>
+            </Link>
           );
         })}
-        <button
-          type="button"
-          onClick={onOpenLogin}
-          className="flex flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-medium text-[#525866] cursor-pointer"
+        <Link
+          href="/"
+          className="flex flex-col items-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-medium text-[#525866]"
         >
           <LayoutGrid className="h-4 w-4" />
           <span>{shellCopy.roles}</span>
-        </button>
+        </Link>
       </nav>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   Droplets,
@@ -143,8 +144,12 @@ export function OperatorView({
   section = "home",
   onSectionChange,
 }: OperatorViewProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const incidentParam = searchParams.get("incident");
+
   const [incidents, setIncidents] = useState<IncidentDto[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(incidentParam);
   const [selectedDetail, setSelectedDetail] = useState<IncidentDto | null>(
     null,
   );
@@ -946,6 +951,11 @@ export function OperatorView({
                     onClick={() => {
                       setSelectedId(inc.incidentId);
                       setShowResolveForm(false);
+                      const params = new URLSearchParams(searchParams.toString());
+                      params.set("incident", inc.incidentId);
+                      router.replace(`/operator?${params.toString()}`, {
+                        scroll: false,
+                      });
                     }}
                     className={`w-full p-3.5 text-left transition-colors cursor-pointer first:rounded-t-xl last:rounded-b-xl ${
                       isSelected ? "bg-[#E3F3FC]/60" : "hover:bg-[#F7F8F8]"
