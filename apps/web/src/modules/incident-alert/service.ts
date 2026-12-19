@@ -515,7 +515,7 @@ export class IncidentLifecycleService {
       return { auth, isStationScoped: false };
     } catch (err) {
       if (isAppError(err) && err.code === "FORBIDDEN_ROLE") {
-        if (!stationId) {
+        if (!stationId && this.identityPort.verifySession) {
           const identity = await this.identityPort.verifySession(sessionToken);
           if (identity.role === UserRole.PLANT_OPERATOR) {
             if (identity.assignedStationIds.length === 0) {

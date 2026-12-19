@@ -187,10 +187,10 @@ export function buildLocalizedStationSummary(
   if (station.safetyBanner === "SAFE") {
     return `स्टेशन ${station.stationCode} पर सभी सत्यापित जल पैरामीटर BIS IS 10500 मानकों के भीतर हैं और पानी पीने के लिए सुरक्षित है।`;
   }
-  if (station.safetyBanner === "CONFIRMED_UNSAFE_DO_NOT_DRINK") {
+  if (station.safetyBanner === "CONFIRMED_CONTAMINATION") {
     return `स्टेशन ${station.stationCode} पर प्रयोगशाला द्वारा जल संदूषण की पुष्टि हुई है (जोखिम: ${riskHi ?? "गंभीर"})। कृपया इस स्रोत का पानी न पिएँ और वैकल्पिक सुरक्षित पेयजल का उपयोग करें।`;
   }
-  if (station.safetyBanner === "AI_PREDICTED_ADVISORY") {
+  if (station.safetyBanner === "ADVISORY_AI_PREDICTED") {
     const ttb =
       station.predictedTimeToBreachMinutes !== null &&
       station.predictedTimeToBreachMinutes !== undefined
@@ -198,11 +198,8 @@ export function buildLocalizedStationSummary(
         : "";
     return `स्टेशन ${station.stationCode} पर ${riskHi ?? "उच्च"} संदूषण जोखिम (प्रवृत्ति: ${trendHi ?? "निगरानी में"}) का एआई पूर्वानुमान है।${ttb} प्रयोगशाला जांच जारी है—कृपया सावधानी बरतें और पानी उबालकर पिएँ।`;
   }
-  if (station.safetyBanner === "CAUTION_ADVISORY") {
+  if (station.safetyBanner === "CAUTION_ELEVATED_RISK") {
     return `स्टेशन ${station.stationCode} पर जल गुणवत्ता में मध्यम बदलाव देखा गया है (प्रवृत्ति: ${trendHi ?? "स्थिर"})। जल प्राधिकरण द्वारा निरंतर निगरानी की जा रही है।`;
-  }
-  if (station.safetyBanner === "STATION_MAINTENANCE") {
-    return `स्टेशन ${station.stationCode} वर्तमान में रखरखाव के अधीन है। सेंसर जांच पूरी होने पर रीडिंग पुनः उपलब्ध होंगी।`;
   }
   return `स्टेशन ${station.stationCode} की ताज़ा जल गुणवत्ता स्थिति अस्थायी रूप से अनुपलब्ध है।`;
 }
@@ -244,7 +241,7 @@ export function buildLocalizedOverviewGuidance(
   if (overview.safetyBanner === "SAFE") {
     return `स्टेशन ${overview.stationCode} पर सभी सत्यापित रीडिंग BIS IS 10500:2012 पेयजल मानकों के अनुरूप हैं। पानी वर्तमान में पीने के लिए सुरक्षित है।`;
   }
-  if (overview.safetyBanner === "CONFIRMED_UNSAFE_DO_NOT_DRINK") {
+  if (overview.safetyBanner === "CONFIRMED_CONTAMINATION") {
     return `प्रयोगशाला परीक्षण में स्टेशन ${overview.stationCode} पर जल संदूषण की पुष्टि हुई है।${paramSummary} कृपया इस स्रोत का पानी पीने या खाना पकाने में उपयोग न करें।`;
   }
   return `स्टेशन ${overview.stationCode} पर ${riskHi ?? "उच्च"} संदूषण जोखिम (प्रवृत्ति: ${trendHi ?? "स्थिर"}) दर्ज किया गया है।${paramSummary} BIS IS 10500:2012 सुरक्षा मानक लागू है; प्रयोगशाला पुष्टि होने तक सावधानी बरतें और पानी उबालकर या सुरक्षित वैकल्पिक स्रोत से उपयोग करें।`;
