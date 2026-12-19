@@ -54,7 +54,7 @@ A dedicated **Python 3.12 + FastAPI + Pydantic v2** service (`services/intellige
 | **System-1 Fast ML (`< 250 ms`)** | **NumPy + scikit-learn (`IsolationForest`) + LightGBM** | Stage-1 unsupervised anomaly scoring on cold-start stations graduating to Stage-2 lab-calibrated **LightGBM** (`< 10 ms` CPU inference, zero GPU required). |
 | **BIS IS 10500 Safety Floor** | **Pure Python (`DeterministicSafetyFloor`)** | Unbypassable statutory post-check (`PH`, `TURBIDITY`, `TDS`, `RESIDUAL_CHLORINE`) + EPA CANARY BED-style persistence filter. Never suppressed by ML output. |
 | **System-2 Async Deep Analysis** | **FastAPI BackgroundTasks / ARQ Worker** | Non-blocking multi-window root-cause attribution and cross-station regional correlation writing additive `DeepAnalysisEnrichment` records. |
-| **Grounded LLM Synthesis** | **Google GenAI SDK (`gemini-2.5-flash` / structured JSON output)** *(provider-agnostic adapter)* | Used **exclusively** by `Analytics & Reporting` for `StructuredQueryPlanner` and `NarrativeSynthesisService`—strictly validated by `GroundingVerificationEngine` with deterministic template fallback. |
+| **System-2 / Grounded LLM** | **Google GenAI SDK (`gemini-2.5-flash` / structured JSON output)** *(provider-agnostic adapter)* | Powers (1) **System-2 Deep Analysis** (`System2DeepAnalyzer` in `Contamination Risk Intelligence`) for grounded root-cause synthesis & non-dosage SOP refinement with deterministic attribution fallback, and (2) **Analytics & Reporting** (`StructuredQueryPlanner` + `NarrativeSynthesisService`) behind `GroundingVerificationEngine` and template fallback. Never overrides System-1 risk scores or BIS IS 10500 safety floors. |
 
 ### 2.4 Data, Caching, Messaging & Deployment
 

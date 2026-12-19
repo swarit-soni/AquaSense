@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: aquasense-intelligence
+    runtime: docker
+    rootDir: services/intelligence
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    branch: main
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: INTERNAL_API_SECRET
+        generateValue: true
+      - key: WEB_API_URL
+        sync: false
