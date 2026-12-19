@@ -10,9 +10,14 @@ import {
   type WaterParameter,
   type WaterSourceType,
 } from "@/lib/enums";
+import { isDatabaseConfigured } from "@/db";
 import { AppError, isAppError } from "@/lib/errors";
 import { authorizeAction } from "@/modules/identity-access";
 import { sendHardwareNotice } from "@/modules/notification-escalation";
+import {
+  DrizzleStationRepository,
+  DrizzleTelemetryRepository,
+} from "./drizzle-repository";
 import {
   InMemoryStationRepository,
   InMemoryTelemetryRepository,
@@ -195,8 +200,12 @@ function validateParameterLimits(
 
 export class StationRegistryService {
   constructor(
-    private readonly stationRepo: IStationRepository = new InMemoryStationRepository(),
-    private readonly telemetryRepo: ITelemetryRepository = new InMemoryTelemetryRepository(),
+    private readonly stationRepo: IStationRepository = isDatabaseConfigured()
+      ? new DrizzleStationRepository()
+      : new InMemoryStationRepository(),
+    private readonly telemetryRepo: ITelemetryRepository = isDatabaseConfigured()
+      ? new DrizzleTelemetryRepository()
+      : new InMemoryTelemetryRepository(),
     private readonly identity: StationIdentityPort = defaultIdentityPort,
   ) {}
 
@@ -523,8 +532,12 @@ export class StationRegistryService {
 
 export class TelemetryIngestionService {
   constructor(
-    private readonly stationRepo: IStationRepository = new InMemoryStationRepository(),
-    private readonly telemetryRepo: ITelemetryRepository = new InMemoryTelemetryRepository(),
+    private readonly stationRepo: IStationRepository = isDatabaseConfigured()
+      ? new DrizzleStationRepository()
+      : new InMemoryStationRepository(),
+    private readonly telemetryRepo: ITelemetryRepository = isDatabaseConfigured()
+      ? new DrizzleTelemetryRepository()
+      : new InMemoryTelemetryRepository(),
     private readonly identity: StationIdentityPort = defaultIdentityPort,
     private readonly noticePort: HardwareNoticePort = defaultNoticePort,
   ) {}

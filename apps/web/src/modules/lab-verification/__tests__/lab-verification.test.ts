@@ -71,11 +71,11 @@ describe("LabVerificationService", () => {
   // -------------------------------------------------------------------------
 
   describe("enqueueVerificationRequest", () => {
-    it("enqueues a request in QUEUED status with default BIS IS 10500 tests when omitted", () => {
+    it("enqueues a request in QUEUED status with default BIS IS 10500 tests when omitted", async () => {
       const incidentId = randomUUID();
       const flaggedAt = new Date("2026-05-01T11:30:00.000Z");
 
-      const created = service.enqueueVerificationRequest({
+      const created = await service.enqueueVerificationRequest({
         incidentId,
         stationId: STATION_A,
         stationName: "Anganwadi Ward 4 Tank",
@@ -93,9 +93,9 @@ describe("LabVerificationService", () => {
       expect(created.priorityScore).toBeGreaterThan(1_000_000);
     });
 
-    it("rejects duplicate active requests for the same incidentId with DUPLICATE_ACTIVE_REQUEST", () => {
+    it("rejects duplicate active requests for the same incidentId with DUPLICATE_ACTIVE_REQUEST", async () => {
       const incidentId = randomUUID();
-      service.enqueueVerificationRequest({
+      await service.enqueueVerificationRequest({
         incidentId,
         stationId: STATION_A,
         stationName: "Ward 4 Tank",
@@ -104,7 +104,7 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T10:00:00.000Z",
       });
 
-      expect(() =>
+      await expect(
         service.enqueueVerificationRequest({
           incidentId,
           stationId: STATION_A,
@@ -113,10 +113,10 @@ describe("LabVerificationService", () => {
           riskLevel: RiskLevel.HIGH,
           flaggedAt: "2026-05-01T10:05:00.000Z",
         }),
-      ).toThrowError(AppError);
+      ).rejects.toThrowError(AppError);
 
       try {
-        service.enqueueVerificationRequest({
+        await service.enqueueVerificationRequest({
           incidentId,
           stationId: STATION_A,
           stationName: "Ward 4 Tank",
@@ -130,9 +130,9 @@ describe("LabVerificationService", () => {
       }
     });
 
-    it("allows re-enqueuing an incident after a prior request was CANCELLED", () => {
+    it("allows re-enqueuing an incident after a prior request was CANCELLED", async () => {
       const incidentId = randomUUID();
-      const first = service.enqueueVerificationRequest({
+      const first = await service.enqueueVerificationRequest({
         incidentId,
         stationId: STATION_A,
         stationName: "Ward 4 Tank",
@@ -141,12 +141,12 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T10:00:00.000Z",
       });
 
-      service.cancelVerificationRequest({
+      await service.cancelVerificationRequest({
         incidentId,
         reason: "Sensor maintenance false trigger",
       });
 
-      const second = service.enqueueVerificationRequest({
+      const second = await service.enqueueVerificationRequest({
         incidentId,
         stationId: STATION_A,
         stationName: "Ward 4 Tank",
@@ -166,7 +166,7 @@ describe("LabVerificationService", () => {
 
   describe("getTestingQueue", () => {
     it("sorts priority sites first, then CRITICAL > HIGH > MODERATE > LOW, then oldest flaggedAt", async () => {
-      const nonPriorityCriticalOld = service.enqueueVerificationRequest({
+      const nonPriorityCriticalOld = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "River Intake North",
@@ -175,7 +175,7 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T08:00:00.000Z",
       });
 
-      const priorityLow = service.enqueueVerificationRequest({
+      const priorityLow = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_B,
         stationName: "Primary School Borewell",
@@ -184,7 +184,7 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T11:50:00.000Z",
       });
 
-      const priorityHighNewer = service.enqueueVerificationRequest({
+      const priorityHighNewer = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_B,
         stationName: "Anganwadi Center 2",
@@ -193,7 +193,7 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T11:00:00.000Z",
       });
 
-      const priorityHighOlder = service.enqueueVerificationRequest({
+      const priorityHighOlder = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_C,
         stationName: "District Hospital Outlet",
@@ -202,7 +202,7 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T09:00:00.000Z",
       });
 
-      const priorityCritical = service.enqueueVerificationRequest({
+      const priorityCritical = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_C,
         stationName: "Girls High School Tank",
@@ -211,7 +211,7 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T11:30:00.000Z",
       });
 
-      const nonPriorityModerate = service.enqueueVerificationRequest({
+      const nonPriorityModerate = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "WTP Outlet 1",
@@ -220,7 +220,7 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T07:00:00.000Z",
       });
 
-      const nonPriorityHigh = service.enqueueVerificationRequest({
+      const nonPriorityHigh = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "WTP Outlet 2",
@@ -260,7 +260,7 @@ describe("LabVerificationService", () => {
         now: () => new Date(currentTime.getTime()),
       });
 
-      service.enqueueVerificationRequest({
+      await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "Station A",
@@ -268,7 +268,7 @@ describe("LabVerificationService", () => {
         riskLevel: RiskLevel.CRITICAL,
         flaggedAt: "2026-05-01T10:00:00.000Z",
       });
-      const reqB = service.enqueueVerificationRequest({
+      const reqB = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_B,
         stationName: "Station B",
@@ -291,7 +291,7 @@ describe("LabVerificationService", () => {
 
   describe("updateSampleStatus", () => {
     it("enforces valid transitions QUEUED -> SAMPLE_COLLECTED -> IN_TESTING and increments version", async () => {
-      const req = service.enqueueVerificationRequest({
+      const req = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "School Overhead Tank",
@@ -325,7 +325,7 @@ describe("LabVerificationService", () => {
     });
 
     it("rejects skipping QUEUED -> IN_TESTING with INVALID_STATE_TRANSITION", async () => {
-      const req = service.enqueueVerificationRequest({
+      const req = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "School Overhead Tank",
@@ -344,7 +344,7 @@ describe("LabVerificationService", () => {
     });
 
     it("rejects SAMPLE_COLLECTED without sampleCode with INVALID_INPUT", async () => {
-      const req = service.enqueueVerificationRequest({
+      const req = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "School Overhead Tank",
@@ -363,7 +363,7 @@ describe("LabVerificationService", () => {
     });
 
     it("detects concurrent modification when expectedVersion is stale", async () => {
-      const req = service.enqueueVerificationRequest({
+      const req = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "School Overhead Tank",
@@ -397,7 +397,7 @@ describe("LabVerificationService", () => {
   describe("recordLabOutcome", () => {
     it("records an immutable LAB_CONFIRMED outcome, computes BIS compliance, and prevents double recording", async () => {
       const incidentId = randomUUID();
-      const req = service.enqueueVerificationRequest({
+      const req = await service.enqueueVerificationRequest({
         incidentId,
         stationId: STATION_A,
         stationName: "Anganwadi Tank",
@@ -497,14 +497,14 @@ describe("LabVerificationService", () => {
       ).rejects.toMatchObject({ code: "OUTCOME_ALREADY_RECORDED" });
 
       // Attempting to cancel a completed request fails with OUTCOME_ALREADY_RECORDED
-      expect(() =>
+      await expect(
         service.cancelVerificationRequest({
           incidentId,
           reason: "Late cancellation",
         }),
-      ).toThrowError(AppError);
+      ).rejects.toThrowError(AppError);
       try {
-        service.cancelVerificationRequest({
+        await service.cancelVerificationRequest({
           incidentId,
           reason: "Late cancellation",
         });
@@ -514,7 +514,7 @@ describe("LabVerificationService", () => {
     });
 
     it("rejects implausible BIS parameters and unexplained verdict contradictions with INVALID_BIS_PARAMETERS", async () => {
-      const req = service.enqueueVerificationRequest({
+      const req = await service.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "Village Handpump",
@@ -600,7 +600,7 @@ describe("LabVerificationService", () => {
         now: () => new Date(currentTime.getTime()),
       });
 
-      const req = failingService.enqueueVerificationRequest({
+      const req = await failingService.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "Station A",
@@ -643,7 +643,7 @@ describe("LabVerificationService", () => {
         now: () => new Date(currentTime.getTime()),
       });
 
-      const req = guardedService.enqueueVerificationRequest({
+      const req = await guardedService.enqueueVerificationRequest({
         incidentId: randomUUID(),
         stationId: STATION_A,
         stationName: "Station A",
@@ -680,7 +680,7 @@ describe("LabVerificationService", () => {
   describe("getLabOutcomeByIncident & listCompletedOutcomes", () => {
     it("returns pending status before completion and full outcome after completion", async () => {
       const incidentId = randomUUID();
-      const req = service.enqueueVerificationRequest({
+      const req = await service.enqueueVerificationRequest({
         incidentId,
         stationId: STATION_A,
         stationName: "Station A",
@@ -689,7 +689,7 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T09:00:00.000Z",
       });
 
-      const pending = service.getLabOutcomeByIncident({ incidentId });
+      const pending = await service.getLabOutcomeByIncident({ incidentId });
       expect(pending.requestId).toBe(req.requestId);
       expect(pending.status).toBe(VerificationStatus.QUEUED);
       expect(pending.outcome).toBeUndefined();
@@ -711,7 +711,7 @@ describe("LabVerificationService", () => {
         summaryNotes: "Sample clean, sensor transient spike.",
       });
 
-      const completed = service.getLabOutcomeByIncident({ incidentId });
+      const completed = await service.getLabOutcomeByIncident({ incidentId });
       expect(completed.status).toBe(VerificationStatus.COMPLETED);
       expect(completed.outcome?.verdict).toBe(LabVerdict.FALSE_ALARM);
       expect(completed.outcome?.labReferenceNumber).toBe("BIS-FA-100");
@@ -722,7 +722,7 @@ describe("LabVerificationService", () => {
       const inc2 = randomUUID();
       const inc3 = randomUUID();
 
-      const req1 = service.enqueueVerificationRequest({
+      const req1 = await service.enqueueVerificationRequest({
         incidentId: inc1,
         stationId: STATION_A,
         stationName: "Station A",
@@ -730,7 +730,7 @@ describe("LabVerificationService", () => {
         riskLevel: RiskLevel.CRITICAL,
         flaggedAt: "2026-05-01T08:00:00.000Z",
       });
-      const req2 = service.enqueueVerificationRequest({
+      const req2 = await service.enqueueVerificationRequest({
         incidentId: inc2,
         stationId: STATION_B,
         stationName: "Station B",
@@ -739,7 +739,7 @@ describe("LabVerificationService", () => {
         flaggedAt: "2026-05-01T08:30:00.000Z",
       });
       // req3 stays QUEUED (not completed)
-      service.enqueueVerificationRequest({
+      await service.enqueueVerificationRequest({
         incidentId: inc3,
         stationId: STATION_C,
         stationName: "Station C",
@@ -787,7 +787,7 @@ describe("LabVerificationService", () => {
       authPort.authorizeAction.mockClear();
 
       // Unauthenticated read of all completed outcomes
-      const allCompleted = service.listCompletedOutcomes();
+      const allCompleted = await service.listCompletedOutcomes();
       expect(authPort.authorizeAction).not.toHaveBeenCalled();
       expect(allCompleted.map((o) => o.outcomeId)).toEqual([
         out1.outcomeId,
@@ -795,13 +795,13 @@ describe("LabVerificationService", () => {
       ]);
 
       // Filter by recordedAfter
-      const afterNoon = service.listCompletedOutcomes({
+      const afterNoon = await service.listCompletedOutcomes({
         recordedAfter: "2026-05-01T12:00:00.000Z",
       });
       expect(afterNoon.map((o) => o.outcomeId)).toEqual([out2.outcomeId]);
 
       // Filter by incidentIds
-      const onlyInc1 = service.listCompletedOutcomes({
+      const onlyInc1 = await service.listCompletedOutcomes({
         incidentIds: [inc1, inc3],
       });
       expect(onlyInc1.map((o) => o.outcomeId)).toEqual([out1.outcomeId]);

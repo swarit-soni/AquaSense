@@ -5,6 +5,7 @@ import {
   PublicLanguageCode,
   UpstreamSource,
 } from "@/lib/enums";
+import { isDatabaseConfigured } from "@/db";
 import { AppError, isAppError } from "@/lib/errors";
 import {
   intelligenceClient,
@@ -36,6 +37,7 @@ import {
   type IPublicDownloadRepository,
   type IPublicReadCacheRepository,
 } from "./cache";
+import { DrizzlePublicDownloadRepository } from "./drizzle-repository";
 import { PublicDatasetFormatter, PublicViewComposer } from "./composer";
 import type {
   ParsedGetPublicStationOverviewInput,
@@ -524,7 +526,10 @@ export class PublicDownloadService {
     this.telemetryPort = deps.telemetryPort ?? createDefaultTelemetryPort();
     this.statusPort = deps.statusPort ?? createDefaultStatusPort();
     this.downloadRepository =
-      deps.downloadRepository ?? new PublicDownloadRepository();
+      deps.downloadRepository ??
+      (isDatabaseConfigured()
+        ? new DrizzlePublicDownloadRepository()
+        : new PublicDownloadRepository());
     this.formatter =
       deps.formatter ?? new PublicDatasetFormatter(deps.composer);
     this.downloadTtlMs = deps.downloadTtlMs ?? DEFAULT_DOWNLOAD_TTL_MS;
@@ -580,7 +585,7 @@ export class PublicDownloadService {
     }
 
     const queryFingerprint = computeExportQueryFingerprint(input);
-    const existing = this.downloadRepository.findActiveByFingerprint(
+    const existing = await this.downloadRepository.findActiveByFingerprint(
       queryFingerprint,
       now,
     );
@@ -665,7 +670,7 @@ export class PublicDownloadService {
       expiresAt: new Date(now.getTime() + this.downloadTtlMs),
     };
 
-    this.downloadRepository.saveDownloadRecord(record);
+    await this.downloadRepository.saveDownloadRecord(record);
     return toDownloadSummary(record);
   }
 
@@ -737,15 +742,15 @@ export class PublicDownloadService {
       expiresAt: new Date(now.getTime() + this.downloadTtlMs),
     };
 
-    this.downloadRepository.saveDownloadRecord(record);
+    await this.downloadRepository.saveDownloadRecord(record);
     return toDownloadSummary(record);
   }
 
-  retrieveDownloadRecord(
+  async retrieveDownloadRecord(
     downloadId: string,
     now: Date = new Date(),
-  ): PublicDownloadArtifact {
-    const record = this.downloadRepository.findById(downloadId);
+  ): Promise<PublicDownloadArtifact> {
+    const record = await this.downloadRepository.findById(downloadId);
     if (!record) {
       throw new AppError(
         "DOWNLOAD_NOT_FOUND",
@@ -758,7 +763,7 @@ export class PublicDownloadService {
       record.status === DownloadArtifactStatus.EXPIRED ||
       now.getTime() >= record.expiresAt.getTime()
     ) {
-      this.downloadRepository.markExpired(downloadId);
+      await this.downloadRepository.markExpired(downloadId);
       throw new AppError(
         "DOWNLOAD_EXPIRED",
         `Public download artifact '${downloadId}' has expired.`,

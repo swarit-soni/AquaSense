@@ -13,6 +13,7 @@ import {
   RiskLevel,
   StationOperationalStatus,
 } from "@/lib/enums";
+import { isDatabaseConfigured } from "@/db";
 import { AppError, isAppError, type AppErrorCode } from "@/lib/errors";
 import {
   intelligenceClient,
@@ -31,6 +32,7 @@ import {
   sendEscalationNotice,
 } from "@/modules/notification-escalation";
 import { getStationMetadata } from "@/modules/station-telemetry";
+import { DrizzleIncidentRepository } from "./drizzle-repository";
 import {
   InMemoryIncidentRepository,
   isIncidentTerminalStatus,
@@ -274,7 +276,9 @@ function assertNotUnreasonablyFuture(date: Date, fieldName: string, now: Date): 
 
 export class EscalationPolicyEngine {
   constructor(
-    private readonly repository: IIncidentRepository = new InMemoryIncidentRepository(),
+    private readonly repository: IIncidentRepository = isDatabaseConfigured()
+      ? new DrizzleIncidentRepository()
+      : new InMemoryIncidentRepository(),
     private readonly notificationPort: IncidentNotificationPort = defaultNotificationPort,
   ) {}
 
@@ -458,7 +462,11 @@ export class IncidentLifecycleService {
   private readonly escalationEngine: EscalationPolicyEngine;
 
   constructor(deps: IncidentLifecycleServiceDependencies = {}) {
-    this.repository = deps.repository ?? new InMemoryIncidentRepository();
+    this.repository =
+      deps.repository ??
+      (isDatabaseConfigured()
+        ? new DrizzleIncidentRepository()
+        : new InMemoryIncidentRepository());
     this.identityPort = deps.identityPort ?? defaultIdentityPort;
     this.stationPort = deps.stationPort ?? defaultStationPort;
     this.notificationPort = deps.notificationPort ?? defaultNotificationPort;

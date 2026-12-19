@@ -8,7 +8,12 @@ import {
   VERIFICATION_STATUS_VALUES,
   VerificationStatus,
 } from "@/lib/enums";
+import { isDatabaseConfigured } from "@/db";
 import { AppError, isAppError, type AppErrorCode } from "@/lib/errors";
+import {
+  DrizzleLabVerificationRepository,
+  type ILabVerificationRepository,
+} from "./drizzle-repository";
 import {
   LabVerificationRepository,
   getGlobalLabVerificationRepository,
@@ -427,7 +432,7 @@ function toOutcomeRecord(bundle: StoredOutcomeBundle): LabOutcomeRecord {
 
 export interface LabVerificationServiceOptions {
   authPort: AuthPort;
-  repository?: LabVerificationRepository;
+  repository?: ILabVerificationRepository;
   prioritizer?: QueuePrioritizer;
   complianceValidator?: BisComplianceValidator;
   now?: () => Date;
@@ -435,7 +440,7 @@ export interface LabVerificationServiceOptions {
 
 export class LabVerificationService {
   private readonly authPort: AuthPort;
-  private readonly repository: LabVerificationRepository;
+  private readonly repository: ILabVerificationRepository;
   private readonly prioritizer: QueuePrioritizer;
   private readonly complianceValidator: BisComplianceValidator;
   private readonly now: () => Date;
@@ -443,7 +448,10 @@ export class LabVerificationService {
   constructor(options: LabVerificationServiceOptions) {
     this.authPort = options.authPort;
     this.repository =
-      options.repository ?? getGlobalLabVerificationRepository();
+      options.repository ??
+      (isDatabaseConfigured()
+        ? new DrizzleLabVerificationRepository()
+        : getGlobalLabVerificationRepository());
     this.prioritizer = options.prioritizer ?? new QueuePrioritizer();
     this.complianceValidator =
       options.complianceValidator ?? new BisComplianceValidator();
@@ -500,9 +508,9 @@ export class LabVerificationService {
   }
 
   // 1. enqueueVerificationRequest
-  enqueueVerificationRequest(
+  async enqueueVerificationRequest(
     input: EnqueueVerificationRequestInput,
-  ): VerificationRequestSummary {
+  ): Promise<VerificationRequestSummary> {
     if (!isValidUuid(input.incidentId)) {
       throw new AppError("INVALID_INPUT", "incidentId must be a valid UUID", 400);
     }
@@ -535,7 +543,7 @@ export class LabVerificationService {
     const recommendedTests =
       cleanedTests.length > 0 ? cleanedTests : [...DEFAULT_RECOMMENDED_TESTS];
 
-    const existingActive = this.repository.findActiveRequestByIncidentId(
+    const existingActive = await this.repository.findActiveRequestByIncidentId(
       input.incidentId,
     );
     if (existingActive) {
@@ -575,7 +583,7 @@ export class LabVerificationService {
       version: 1,
     };
 
-    const saved = this.repository.saveRequest(request);
+    const saved = await this.repository.saveRequest(request);
     return toRequestSummary(saved);
   }
 
@@ -604,7 +612,7 @@ export class LabVerificationService {
 
     const auth = await this.authorizeLabTechnician(input.sessionToken);
 
-    let requests = this.repository.findOpenRequests(input.statusFilter);
+    let requests = await this.repository.findOpenRequests(input.statusFilter);
 
     // Station scope filtering when technician is assigned specific stations
     if (auth.assignedStationIds.length > 0) {
@@ -642,7 +650,7 @@ export class LabVerificationService {
       throw new AppError("INVALID_INPUT", "requestId must be a valid UUID", 400);
     }
 
-    const request = this.repository.findRequestById(input.requestId);
+    const request = await this.repository.findRequestById(input.requestId);
     if (!request) {
       throw new AppError(
         "REQUEST_NOT_FOUND",
@@ -655,7 +663,7 @@ export class LabVerificationService {
 
     const outcomeBundle =
       request.status === VerificationStatus.COMPLETED
-        ? this.repository.findOutcomeByRequestId(request.id)
+        ? await this.repository.findOutcomeByRequestId(request.id)
         : null;
 
     return {
@@ -703,7 +711,7 @@ export class LabVerificationService {
         ? parseDateInput(input.collectedAt, "collectedAt")
         : undefined;
 
-    const request = this.repository.findRequestById(input.requestId);
+    const request = await this.repository.findRequestById(input.requestId);
     if (!request) {
       throw new AppError(
         "REQUEST_NOT_FOUND",
@@ -752,7 +760,7 @@ export class LabVerificationService {
       version: request.version + 1,
     };
 
-    const saved = this.repository.saveRequest(updated, expectedVersion);
+    const saved = await this.repository.saveRequest(updated, expectedVersion);
     return toRequestSummary(saved);
   }
 
@@ -796,7 +804,7 @@ export class LabVerificationService {
     }
 
     // Step 2: Load the verification request
-    const request = this.repository.findRequestById(input.requestId);
+    const request = await this.repository.findRequestById(input.requestId);
     if (!request) {
       throw new AppError(
         "REQUEST_NOT_FOUND",
@@ -875,7 +883,7 @@ export class LabVerificationService {
       version: request.version + 1,
     };
 
-    const saved = this.repository.saveOutcomeWithParameters(
+    const saved = await this.repository.saveOutcomeWithParameters(
       completedRequest,
       outcome,
       evaluatedParameters,
@@ -890,9 +898,9 @@ export class LabVerificationService {
   }
 
   // 6. cancelVerificationRequest
-  cancelVerificationRequest(
+  async cancelVerificationRequest(
     input: CancelVerificationRequestInput,
-  ): VerificationRequestSummary {
+  ): Promise<VerificationRequestSummary> {
     if (!isValidUuid(input.incidentId)) {
       throw new AppError("INVALID_INPUT", "incidentId must be a valid UUID", 400);
     }
@@ -900,7 +908,7 @@ export class LabVerificationService {
       throw new AppError("INVALID_INPUT", "reason is required", 400);
     }
 
-    const request = this.repository.findLatestRequestByIncidentId(
+    const request = await this.repository.findLatestRequestByIncidentId(
       input.incidentId,
     );
     if (!request) {
@@ -936,19 +944,19 @@ export class LabVerificationService {
       version: request.version + 1,
     };
 
-    const saved = this.repository.saveRequest(cancelled, request.version);
+    const saved = await this.repository.saveRequest(cancelled, request.version);
     return toRequestSummary(saved);
   }
 
   // 7. getLabOutcomeByIncident
-  getLabOutcomeByIncident(
+  async getLabOutcomeByIncident(
     input: GetLabOutcomeByIncidentInput,
-  ): IncidentVerificationResult {
+  ): Promise<IncidentVerificationResult> {
     if (!isValidUuid(input.incidentId)) {
       throw new AppError("INVALID_INPUT", "incidentId must be a valid UUID", 400);
     }
 
-    const request = this.repository.findLatestRequestByIncidentId(
+    const request = await this.repository.findLatestRequestByIncidentId(
       input.incidentId,
     );
     if (!request) {
@@ -961,7 +969,7 @@ export class LabVerificationService {
 
     const outcomeBundle =
       request.status === VerificationStatus.COMPLETED
-        ? this.repository.findOutcomeByRequestId(request.id)
+        ? await this.repository.findOutcomeByRequestId(request.id)
         : null;
 
     return {
@@ -973,9 +981,9 @@ export class LabVerificationService {
   }
 
   // 8. listCompletedOutcomes (unauthenticated inter-component read)
-  listCompletedOutcomes(
+  async listCompletedOutcomes(
     input: ListCompletedOutcomesInput = {},
-  ): LabOutcomeRecord[] {
+  ): Promise<LabOutcomeRecord[]> {
     let recordedAfter: Date | undefined;
     if (input.recordedAfter !== undefined) {
       recordedAfter = parseDateInput(input.recordedAfter, "recordedAfter");
@@ -1002,9 +1010,11 @@ export class LabVerificationService {
       incidentIds = input.incidentIds;
     }
 
-    return this.repository
-      .findCompletedOutcomes({ recordedAfter, incidentIds })
-      .map(toOutcomeRecord);
+    const outcomes = await this.repository.findCompletedOutcomes({
+      recordedAfter,
+      incidentIds,
+    });
+    return outcomes.map(toOutcomeRecord);
   }
 }
 

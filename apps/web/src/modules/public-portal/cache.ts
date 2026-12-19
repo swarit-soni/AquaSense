@@ -167,13 +167,19 @@ export class PublicReadCacheRepository implements IPublicReadCacheRepository {
 }
 
 export interface IPublicDownloadRepository {
-  saveDownloadRecord(record: PublicDownloadRecord): PublicDownloadRecord;
-  findById(downloadId: string): PublicDownloadRecord | null;
+  saveDownloadRecord(
+    record: PublicDownloadRecord,
+  ): Promise<PublicDownloadRecord> | PublicDownloadRecord;
+  findById(
+    downloadId: string,
+  ): Promise<PublicDownloadRecord | null> | PublicDownloadRecord | null;
   findActiveByFingerprint(
     queryFingerprint: string,
     now?: Date,
-  ): PublicDownloadRecord | null;
-  markExpired(downloadId: string): PublicDownloadRecord | null;
+  ): Promise<PublicDownloadRecord | null> | PublicDownloadRecord | null;
+  markExpired(
+    downloadId: string,
+  ): Promise<PublicDownloadRecord | null> | PublicDownloadRecord | null;
 }
 
 /**

@@ -28,11 +28,17 @@ export function getPool(): Pool {
     );
   }
   if (!globalThis.__aquasensePool) {
+    const connectionString = process.env.DATABASE_URL!;
+    const needsSsl =
+      connectionString.includes("supabase.co") ||
+      connectionString.includes("supabase.com") ||
+      connectionString.includes("sslmode=require");
     globalThis.__aquasensePool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      max: Number(process.env.PG_POOL_MAX ?? 10),
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 5_000,
+      connectionString,
+      max: Number(process.env.PG_POOL_MAX ?? 5),
+      idleTimeoutMillis: 20_000,
+      connectionTimeoutMillis: 10_000,
+      ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
     });
   }
   return globalThis.__aquasensePool;

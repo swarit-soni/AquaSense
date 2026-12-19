@@ -6,7 +6,17 @@ import {
   SessionStatus,
   UserRole,
 } from "@/lib/enums";
+import { isDatabaseConfigured } from "@/db";
 import { AppError } from "@/lib/errors";
+import {
+  isSupabaseAuthConfigured,
+  looksLikeJwt,
+  verifySupabaseAccessToken,
+} from "@/lib/supabase";
+import {
+  DrizzleSessionStore,
+  DrizzleUserRepository,
+} from "./drizzle-repository";
 import { RolePolicyEvaluator } from "./policy";
 import {
   InMemorySessionStore,
@@ -46,8 +56,12 @@ export interface BootstrapUserInput {
 
 export class AuthService {
   constructor(
-    private readonly userRepo: IUserRepository = new InMemoryUserRepository(),
-    private readonly sessionStore: ISessionStore = new InMemorySessionStore(),
+    private readonly userRepo: IUserRepository = isDatabaseConfigured()
+      ? new DrizzleUserRepository()
+      : new InMemoryUserRepository(),
+    private readonly sessionStore: ISessionStore = isDatabaseConfigured()
+      ? new DrizzleSessionStore()
+      : new InMemorySessionStore(),
     private readonly sessionTtlMs: number = DEFAULT_SESSION_TTL_MS,
   ) {}
 
@@ -178,6 +192,46 @@ export class AuthService {
   ): Promise<VerifiedIdentity> {
     const session = await this.sessionStore.findByToken(sessionToken);
     if (!session) {
+      // Fallback: verify as a Supabase Auth JWT when Supabase Auth is configured.
+      // Authorization always comes from our `user_accounts` + `station_assignments`
+      // tables (never from client-editable JWT `user_metadata`).
+      if (isSupabaseAuthConfigured() && looksLikeJwt(sessionToken)) {
+        const supabaseUser = await verifySupabaseAccessToken(sessionToken);
+        if (supabaseUser) {
+          const mappedUser =
+            (await this.userRepo.findById(supabaseUser.id)) ??
+            (await this.userRepo.findByEmail(supabaseUser.email));
+
+          if (!mappedUser) {
+            throw new AppError(
+              "ACCOUNT_DISABLED",
+              "Authenticated Supabase user is not provisioned in AquaSense.",
+              403,
+            );
+          }
+
+          if (mappedUser.status !== AccountStatus.ACTIVE) {
+            throw new AppError(
+              "ACCOUNT_DISABLED",
+              "Associated user account is not active.",
+              403,
+            );
+          }
+
+          const assignedStationIds =
+            await this.userRepo.findActiveStationsByUser(mappedUser.id);
+
+          return {
+            sessionId: `supabase-jwt:${supabaseUser.id}`,
+            userId: mappedUser.id,
+            role: mappedUser.role,
+            status: mappedUser.status,
+            assignedStationIds,
+            expiresAt: supabaseUser.expiresAt,
+          };
+        }
+      }
+
       throw new AppError("SESSION_NOT_FOUND", "Session was not found.", 401);
     }
 

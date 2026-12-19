@@ -1,7 +1,9 @@
+import { isDatabaseConfigured } from "@/db";
 import {
   IncidentVerificationStatus,
   PublicVerificationStatus,
 } from "@/lib/enums";
+import { DrizzleIncidentRepository } from "./drizzle-repository";
 import {
   InMemoryIncidentRepository,
   type IIncidentRepository,
@@ -102,7 +104,9 @@ function projectResolvedAdvisory(
  */
 export class PublicStatusSanitizer {
   constructor(
-    private readonly repository: IIncidentRepository = new InMemoryIncidentRepository(),
+    private readonly repository: IIncidentRepository = isDatabaseConfigured()
+      ? new DrizzleIncidentRepository()
+      : new InMemoryIncidentRepository(),
   ) {}
 
   async buildPublicStationStatus(

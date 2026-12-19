@@ -12,7 +12,9 @@ import {
   NarrativeGenerationMode,
   ReportType,
 } from "@/lib/enums";
+import { isDatabaseConfigured } from "@/db";
 import { AppError, isAppError } from "@/lib/errors";
+import { uploadExportArtifactToSupabaseStorage } from "@/lib/supabase";
 import {
   intelligenceClient,
   type RiskAssessmentDetailDto,
@@ -48,6 +50,10 @@ import {
   DeterministicNarrativeFormatter,
   MANDATORY_NARRATIVE_DISCLAIMER,
 } from "./narrative";
+import {
+  DrizzleNarrativeAuditRepository,
+  DrizzleReportExportRepository,
+} from "./drizzle-repository";
 import {
   InMemoryNarrativeAuditRepository,
   InMemoryReportExportRepository,
@@ -729,7 +735,11 @@ export class ReportExportService {
     this.identityPort = deps.identityPort ?? createDefaultIdentityPort();
     this.stationPort = deps.stationPort ?? createDefaultStationPort();
     this.incidentPort = deps.incidentPort ?? createDefaultIncidentPort();
-    this.repository = deps.repository ?? new InMemoryReportExportRepository();
+    this.repository =
+      deps.repository ??
+      (isDatabaseConfigured()
+        ? new DrizzleReportExportRepository()
+        : new InMemoryReportExportRepository());
     this.formatter = deps.formatter ?? new ReportFormatter();
   }
 
@@ -833,6 +843,17 @@ export class ReportExportService {
       });
 
       const expiresAt = new Date(generatedAt.getTime() + EXPORT_EXPIRY_MS);
+      const contentType =
+        input.format === "CSV"
+          ? "text/csv; charset=utf-8"
+          : input.format === "PDF"
+            ? "application/pdf"
+            : "application/json; charset=utf-8";
+      const uploadedRef = await uploadExportArtifactToSupabaseStorage({
+        objectPath: `exports/${job.id}/${formatted.fileName}`,
+        content: formatted.payloadContent,
+        contentType,
+      });
       const artifact: ReportExportArtifact = {
         id: randomUUID(),
         exportJobId: job.id,
@@ -840,7 +861,8 @@ export class ReportExportService {
         format: input.format,
         contentChecksum: formatted.contentChecksum,
         sizeBytes: formatted.sizeBytes,
-        storageReference: `memory://exports/${job.id}/${formatted.fileName}`,
+        storageReference:
+          uploadedRef ?? `memory://exports/${job.id}/${formatted.fileName}`,
         payloadContent: formatted.payloadContent,
         createdAt: generatedAt,
       };
@@ -1019,6 +1041,17 @@ export class ReportExportService {
       });
 
       const expiresAt = new Date(generatedAt.getTime() + EXPORT_EXPIRY_MS);
+      const contentType =
+        input.format === "CSV"
+          ? "text/csv; charset=utf-8"
+          : input.format === "PDF"
+            ? "application/pdf"
+            : "application/json; charset=utf-8";
+      const uploadedRef = await uploadExportArtifactToSupabaseStorage({
+        objectPath: `exports/${job.id}/${formatted.fileName}`,
+        content: formatted.payloadContent,
+        contentType,
+      });
       const artifact: ReportExportArtifact = {
         id: randomUUID(),
         exportJobId: job.id,
@@ -1026,7 +1059,8 @@ export class ReportExportService {
         format: input.format,
         contentChecksum: formatted.contentChecksum,
         sizeBytes: formatted.sizeBytes,
-        storageReference: `memory://exports/${job.id}/${formatted.fileName}`,
+        storageReference:
+          uploadedRef ?? `memory://exports/${job.id}/${formatted.fileName}`,
         payloadContent: formatted.payloadContent,
         createdAt: generatedAt,
       };
@@ -1220,7 +1254,10 @@ export class NarrativeSynthesisService {
     this.deterministicFormatter =
       deps.deterministicFormatter ?? new DeterministicNarrativeFormatter();
     this.auditRepository =
-      deps.auditRepository ?? new InMemoryNarrativeAuditRepository();
+      deps.auditRepository ??
+      (isDatabaseConfigured()
+        ? new DrizzleNarrativeAuditRepository()
+        : new InMemoryNarrativeAuditRepository());
   }
 
   assembleEvidenceBundle(params: {

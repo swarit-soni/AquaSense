@@ -8,6 +8,7 @@ import {
   RoutingAudience,
   UserRole,
 } from "@/lib/enums";
+import { isDatabaseConfigured } from "@/db";
 import { AppError, isAppError } from "@/lib/errors";
 import {
   authorizeAction,
@@ -15,6 +16,10 @@ import {
   type UserSummary,
 } from "@/modules/identity-access";
 import { ChannelDispatcher } from "./dispatcher";
+import {
+  DrizzleNotificationLogRepository,
+  DrizzleRoutingRuleRepository,
+} from "./drizzle-repository";
 import { MessageFormatter } from "./formatter";
 import {
   InMemoryNotificationLogRepository,
@@ -54,8 +59,12 @@ const defaultIdentityPort: IdentityPort = {
 
 export class NotificationService {
   constructor(
-    private readonly routingRepo: IRoutingRuleRepository = new InMemoryRoutingRuleRepository(),
-    private readonly logRepo: INotificationLogRepository = new InMemoryNotificationLogRepository(),
+    private readonly routingRepo: IRoutingRuleRepository = isDatabaseConfigured()
+      ? new DrizzleRoutingRuleRepository()
+      : new InMemoryRoutingRuleRepository(),
+    private readonly logRepo: INotificationLogRepository = isDatabaseConfigured()
+      ? new DrizzleNotificationLogRepository()
+      : new InMemoryNotificationLogRepository(),
     private readonly dispatcher: ChannelDispatcher = new ChannelDispatcher(),
     private readonly identity: IdentityPort = defaultIdentityPort,
   ) {}

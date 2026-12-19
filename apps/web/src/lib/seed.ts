@@ -1,3 +1,6 @@
+import crypto from "node:crypto";
+import { eq } from "drizzle-orm";
+import { getDb, isDatabaseConfigured, monitoringStations } from "@/db";
 import {
   DeliveryChannel,
   PrioritySiteType,
@@ -18,6 +21,7 @@ import {
 } from "@/modules/notification-escalation";
 import {
   ingestTelemetry,
+  listStations,
   registerStation,
   resetStationTelemetryStore,
   type ParameterLimitInput,
@@ -318,11 +322,30 @@ async function runSeed(): Promise<SeedSummary> {
     password: DEMO_PASSWORD,
   });
 
-  // 2. Seed 6 Indian WQMS stations with BIS IS 10500 limits
+  // 2. Seed 6 Indian WQMS stations with BIS IS 10500 limits (idempotent across DB cold starts)
+  const existingStations = await listStations({});
+  const existingByCode = new Map(
+    existingStations.map((s) => [s.stationCode.toUpperCase(), s]),
+  );
   const seededStations: SeededStationInfo[] = [];
 
   for (let sIdx = 0; sIdx < DEMO_STATION_SPECS.length; sIdx += 1) {
     const spec = DEMO_STATION_SPECS[sIdx];
+    const demoDeviceKey = `aq_dev_demo_${spec.stationCode.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
+    const existing = existingByCode.get(spec.stationCode.toUpperCase());
+
+    if (existing) {
+      seededStations.push({
+        stationId: existing.stationId,
+        stationCode: existing.stationCode,
+        name: existing.name,
+        deviceKey: demoDeviceKey,
+        isPrioritySite: existing.isPrioritySite,
+        prioritySiteType: existing.prioritySiteType,
+      });
+      continue;
+    }
+
     const reg = await registerStation({
       actorSessionToken: adminSession.sessionToken,
       stationCode: spec.stationCode,
@@ -339,11 +362,25 @@ async function runSeed(): Promise<SeedSummary> {
       parameterLimits: BIS_IS_10500_PARAMETER_LIMITS,
     });
 
+    let activeDeviceKey = reg.initialDeviceKey;
+    if (isDatabaseConfigured()) {
+      // Align demo station device key hash so demo triggers work across serverless cold starts
+      const demoHash = crypto
+        .createHash("sha256")
+        .update(demoDeviceKey)
+        .digest("hex");
+      await getDb()
+        .update(monitoringStations)
+        .set({ deviceKeyHash: demoHash })
+        .where(eq(monitoringStations.id, reg.station.stationId));
+      activeDeviceKey = demoDeviceKey;
+    }
+
     seededStations.push({
       stationId: reg.station.stationId,
       stationCode: reg.station.stationCode,
       name: reg.station.name,
-      deviceKey: reg.initialDeviceKey,
+      deviceKey: activeDeviceKey,
       isPrioritySite: reg.station.isPrioritySite,
       prioritySiteType: reg.station.prioritySiteType,
     });
@@ -373,7 +410,7 @@ async function runSeed(): Promise<SeedSummary> {
 
       await ingestTelemetry({
         stationCode: reg.station.stationCode,
-        deviceKey: reg.initialDeviceKey,
+        deviceKey: activeDeviceKey,
         packetId: `seed-${reg.station.stationCode}-h${24 - hourOffset}`,
         recordedAt,
         readings: [
