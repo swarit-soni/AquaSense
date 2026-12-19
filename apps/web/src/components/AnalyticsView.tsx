@@ -32,6 +32,7 @@ import {
 interface AnalyticsViewProps {
   token: string;
   refreshTick: number;
+  section?: string;
 }
 
 function getSafetyBarColor(safetyStatus: string): string {
@@ -49,7 +50,11 @@ function getSafetyBarColor(safetyStatus: string): string {
   }
 }
 
-export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
+export function AnalyticsView({
+  token,
+  refreshTick,
+  section = "home",
+}: AnalyticsViewProps) {
   const [dateRange, setDateRange] = useState<"7D" | "30D" | "90D">("30D");
   const [overview, setOverview] = useState<RegionalOverviewDto | null>(null);
   const [loadingOverview, setLoadingOverview] = useState(true);
@@ -284,6 +289,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
       )}
 
       {/* Key Metrics */}
+      {section === "home" && (
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-4">
           <p className="text-xs text-[#525866]">BIS Compliance</p>
@@ -316,9 +322,10 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
           </p>
         </div>
       </section>
+      )}
 
       {/* Escalated Alerts (only shown when present) */}
-      {escalatedStations.length > 0 && (
+      {section === "home" && escalatedStations.length > 0 && (
         <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
             Escalated Alerts
@@ -361,7 +368,12 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
 
       {/* Multi-Station Overview Table + Risk Distribution Chart */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 lg:col-span-7">
+        {(section === "home" || section === "stations") && (
+        <section
+          className={`rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 ${
+            section === "stations" ? "lg:col-span-12" : "lg:col-span-7"
+          }`}
+        >
           <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
             Stations ({stations.length})
           </h2>
@@ -432,8 +444,14 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
             </table>
           </div>
         </section>
+        )}
 
-        <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 lg:col-span-5">
+        {(section === "home" || section === "trends") && (
+        <section
+          className={`rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 ${
+            section === "trends" ? "lg:col-span-12" : "lg:col-span-5"
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
               Risk Score ({dateRange})
@@ -491,10 +509,15 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
             )}
           </div>
         </section>
+        )}
       </div>
 
       {/* Regional Summary & Q&A (collapsible) */}
-      <details className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-4">
+      {(section === "home" || section === "trends") && (
+      <details
+        open={section === "trends"}
+        className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-4"
+      >
         <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wider text-[#525866]">
           Executive Brief & Q&A
         </summary>
@@ -594,6 +617,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
           )}
         </div>
       </details>
+      )}
     </div>
   );
 }
