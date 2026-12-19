@@ -12,6 +12,7 @@ import {
   LabVerdict,
   RiskLevel,
   StationOperationalStatus,
+  UserRole,
 } from "@/lib/enums";
 import { isDatabaseConfigured } from "@/db";
 import { AppError, isAppError, type AppErrorCode } from "@/lib/errors";
@@ -514,6 +515,29 @@ export class IncidentLifecycleService {
       return { auth, isStationScoped: false };
     } catch (err) {
       if (isAppError(err) && err.code === "FORBIDDEN_ROLE") {
+        if (!stationId) {
+          const identity = await this.identityPort.verifySession(sessionToken);
+          if (identity.role === UserRole.PLANT_OPERATOR) {
+            if (identity.assignedStationIds.length === 0) {
+              return {
+                auth: {
+                  allowed: true,
+                  userId: identity.userId,
+                  role: identity.role,
+                  assignedStationIds: [],
+                },
+                isStationScoped: true,
+              };
+            }
+            const auth = await this.authorize(
+              sessionToken,
+              ActionType.ACKNOWLEDGE_AND_ACT_ON_ALERT,
+              identity.assignedStationIds[0],
+            );
+            return { auth, isStationScoped: true };
+          }
+        }
+
         const auth = await this.authorize(
           sessionToken,
           ActionType.ACKNOWLEDGE_AND_ACT_ON_ALERT,
