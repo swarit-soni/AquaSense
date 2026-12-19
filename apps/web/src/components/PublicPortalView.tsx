@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, MoreHorizontal, Search } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, MoreHorizontal, Search, X } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -111,6 +111,23 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
   const [selectedParam, setSelectedParam] = useState<WaterParameter>("TURBIDITY");
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityOnly, setPriorityOnly] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (
+        e.key === "/" &&
+        !selectedStationId &&
+        document.activeElement?.tagName !== "INPUT" &&
+        document.activeElement?.tagName !== "TEXTAREA"
+      ) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedStationId]);
 
   const [stations, setStations] = useState<PublicStationCardDto[]>([]);
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
@@ -317,36 +334,53 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
   );
 
   // -------------------------------------------------------------------------
-  // 1. Grid View (No station selected — no telemetry/charts shown yet)
+  // 1. Grid View (No station selected — big GitHub-style search pill on top)
   // -------------------------------------------------------------------------
   if (!selectedStationId) {
     return (
-      <div className="space-y-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[240px] flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#525866]" />
+      <div className="space-y-6">
+        <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-3 pt-2">
+          <div className="relative w-full">
+            <Search className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#525866]" />
             <input
+              ref={searchInputRef}
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={copy.searchPlaceholder}
-              className="w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#0A0A0A] placeholder:text-[#525866] outline-none focus:border-[#006689]"
+              className="w-full rounded-full border border-[#DFE3E7] bg-[#FFFFFF] py-3.5 pl-12 pr-14 text-sm text-[#0A0A0A] placeholder:text-[#525866] shadow-[0_1px_2px_rgba(0,0,0,0.03)] outline-none transition-all focus:border-[#006689] focus:ring-4 focus:ring-[#E3F3FC]"
             />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A] cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            ) : (
+              <kbd className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 hidden rounded-md border border-[#E3E7EB] bg-[#F7F8F8] px-2 py-0.5 font-mono text-[11px] text-[#525866] sm:inline-block">
+                /
+              </kbd>
+            )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setPriorityOnly((p) => !p)}
-            className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
-              priorityOnly
-                ? "border-[#006689] bg-[#E3F3FC] text-[#001E2B]"
-                : "border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A]"
-            }`}
-          >
-            {copy.prioritySites}
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPriorityOnly((p) => !p)}
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                priorityOnly
+                  ? "border-[#006689] bg-[#E3F3FC] text-[#001E2B]"
+                  : "border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A]"
+              }`}
+            >
+              {copy.prioritySites}
+            </button>
 
-          <div className="ml-auto">{languageToggle}</div>
+            {languageToggle}
+          </div>
         </div>
 
         {error && (

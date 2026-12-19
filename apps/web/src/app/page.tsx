@@ -12,12 +12,29 @@ import {
   type ActiveRoleTab,
   type AuthSession,
 } from "@/components/types";
+import type { UserRole } from "@/lib/enums";
 
 const SESSION_STORAGE_KEY = "aquasense_session_v1";
+
+function getDefaultTabForRole(role: UserRole): ActiveRoleTab {
+  switch (role) {
+    case "PLANT_OPERATOR":
+      return "OPERATOR";
+    case "LAB_TECHNICIAN":
+      return "LAB";
+    case "WATER_MANAGER":
+      return "ANALYTICS";
+    case "SYSTEM_ADMIN":
+      return "ADMIN";
+    default:
+      return "PUBLIC";
+  }
+}
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<ActiveRoleTab>("PUBLIC");
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [showLogin, setShowLogin] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
@@ -39,6 +56,7 @@ export default function HomePage() {
     targetTab?: ActiveRoleTab,
   ) {
     setSession(newSession);
+    setShowLogin(false);
     try {
       window.sessionStorage.setItem(
         SESSION_STORAGE_KEY,
@@ -47,15 +65,14 @@ export default function HomePage() {
     } catch {
       // Ignore storage errors
     }
-    if (targetTab) {
-      setActiveTab(targetTab);
-    }
+    setActiveTab(targetTab ?? getDefaultTabForRole(newSession.user.role));
     setRefreshTick((t) => t + 1);
   }
 
   async function handleLogout() {
     const token = session?.sessionToken;
     setSession(null);
+    setShowLogin(false);
     try {
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
@@ -74,8 +91,14 @@ export default function HomePage() {
   return (
     <AppShell
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={(tab) => {
+        setShowLogin(false);
+        setActiveTab(tab);
+      }}
       session={session}
+      showLogin={showLogin}
+      onOpenLogin={() => setShowLogin(true)}
+      onCloseLogin={() => setShowLogin(false)}
       onLoginSuccess={handleLoginSuccess}
       onLogout={handleLogout}
       onScenarioTriggered={() => setRefreshTick((t) => t + 1)}

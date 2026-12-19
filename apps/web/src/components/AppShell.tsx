@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { LogOut, SlidersHorizontal } from "lucide-react";
+import { ArrowLeft, LogIn, LogOut, SlidersHorizontal } from "lucide-react";
 import {
   DEMO_ACCOUNTS,
   apiFetch,
@@ -14,6 +14,9 @@ interface AppShellProps {
   activeTab: ActiveRoleTab;
   onTabChange: (tab: ActiveRoleTab) => void;
   session: AuthSession | null;
+  showLogin: boolean;
+  onOpenLogin: () => void;
+  onCloseLogin: () => void;
   onLoginSuccess: (session: AuthSession, targetTab?: ActiveRoleTab) => void;
   onLogout: () => Promise<void>;
   onScenarioTriggered: () => void;
@@ -43,6 +46,9 @@ export function AppShell({
   activeTab,
   onTabChange,
   session,
+  showLogin,
+  onOpenLogin,
+  onCloseLogin,
   onLoginSuccess,
   onLogout,
   onScenarioTriggered,
@@ -58,14 +64,14 @@ export function AppShell({
     useState<DemoScenario | null>(null);
   const [scenarioNotice, setScenarioNotice] = useState<string | null>(null);
 
-  const activeTabMeta = ROLE_TABS.find((t) => t.id === activeTab);
-  const needsAuth = activeTab !== "PUBLIC";
-  const isRoleMismatch =
-    needsAuth &&
-    session !== null &&
-    activeTabMeta?.requiredRole !== undefined &&
-    session.user.role !== activeTabMeta.requiredRole &&
-    !(session.user.role === "SYSTEM_ADMIN" && activeTab !== "LAB");
+  const visibleTabs = session
+    ? ROLE_TABS.filter(
+        (t) =>
+          t.id === "PUBLIC" ||
+          t.requiredRole === session.user.role ||
+          (session.user.role === "SYSTEM_ADMIN" && t.id !== "LAB"),
+      )
+    : [];
 
   async function handleQuickLogin(email: string, targetTab?: ActiveRoleTab) {
     setLoggingInEmail(email);
@@ -133,7 +139,121 @@ export function AppShell({
     }
   }
 
-  const showAuthGate = needsAuth && (!session || isRoleMismatch);
+  // -------------------------------------------------------------------------
+  // Dedicated Pre-Dashboard Login Screen (with primary-color gradient cloud)
+  // -------------------------------------------------------------------------
+  if (showLogin) {
+    return (
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#F7F8F8] px-4 py-12 text-[#0A0A0A]">
+        {/* Primary Color Gradient Cloud */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+        >
+          <div className="h-[460px] w-[580px] rounded-full bg-gradient-to-tr from-[#006689]/30 via-[#009FE3]/25 to-[#C2E8FF]/60 blur-3xl" />
+          <div className="absolute -translate-x-28 translate-y-20 h-[280px] w-[360px] rounded-full bg-[#006689]/20 blur-3xl" />
+          <div className="absolute translate-x-28 -translate-y-16 h-[260px] w-[340px] rounded-full bg-[#00B4D8]/25 blur-3xl" />
+        </div>
+
+        <div className="relative z-10 w-full max-w-md">
+          <div className="mb-6 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={onCloseLogin}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[#525866] hover:bg-[#FFFFFF]/80 hover:text-[#0A0A0A] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Public Portal
+            </button>
+
+            <div className="flex items-center gap-2">
+              <img
+                src="/aquasense-logo.svg"
+                alt="AquaSense"
+                className="h-6 w-6 object-contain"
+              />
+              <span className="font-display text-sm font-semibold tracking-tight text-[#0A0A0A]">
+                AquaSense
+              </span>
+            </div>
+          </div>
+
+          <section className="rounded-2xl border border-[#E3E7EB]/90 bg-[#FFFFFF]/95 p-7 shadow-sm backdrop-blur-md">
+            <h1 className="text-lg font-semibold tracking-tight text-[#0A0A0A]">
+              Sign in to AquaSense
+            </h1>
+            <p className="mt-1 text-xs text-[#525866]">
+              Access your Operator, Lab, Manager, or Admin workspace.
+            </p>
+
+            <form
+              onSubmit={(e) => void handleManualLogin(e)}
+              className="mt-5 space-y-3.5"
+            >
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#525866]">
+                  Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={manualEmail}
+                  onChange={(e) => setManualEmail(e.target.value)}
+                  placeholder="operator@aquasense.in"
+                  className="w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#0A0A0A] outline-none focus:border-[#006689]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#525866]">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={manualPassword}
+                  onChange={(e) => setManualPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#0A0A0A] outline-none focus:border-[#006689]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loggingInEmail !== null}
+                className="w-full rounded-lg bg-[#006689] px-4 py-2.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {loggingInEmail ? "Signing in..." : "Sign in"}
+              </button>
+            </form>
+
+            {loginError && (
+              <p className="mt-3 rounded-lg bg-[#FDE8E6] px-3 py-2 text-xs font-medium text-[#7F1D1D]">
+                {loginError}
+              </p>
+            )}
+
+            <div className="mt-6 border-t border-[#E3E7EB] pt-4">
+              <p className="text-[11px] font-medium text-[#525866]">
+                Quick demo sign-in
+              </p>
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                {DEMO_ACCOUNTS.map((acct) => (
+                  <button
+                    key={acct.email}
+                    type="button"
+                    disabled={loggingInEmail !== null}
+                    onClick={() => void handleQuickLogin(acct.email, acct.tab)}
+                    className="rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-3 py-2 text-left text-xs font-medium text-[#0A0A0A] hover:border-[#006689] hover:bg-[#E3F3FC]/60 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {acct.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F7F8F8] text-[#0A0A0A]">
@@ -154,35 +274,42 @@ export function AppShell({
             </span>
           </button>
 
-          <nav
-            aria-label="Workspaces"
-            className="flex items-center gap-1 overflow-x-auto"
-          >
-            {ROLE_TABS.map((tab) => {
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => onTabChange(tab.id)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    isActive
-                      ? "bg-[#E3F3FC] text-[#001E2B]"
-                      : "text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A]"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
+          {visibleTabs.length > 0 && (
+            <nav
+              aria-label="Workspaces"
+              className="flex items-center gap-1 overflow-x-auto"
+            >
+              {visibleTabs.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => onTabChange(tab.id)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-[#E3F3FC] text-[#001E2B]"
+                        : "text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A]"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
 
-          <div className="relative flex items-center gap-1.5">
-            {session && (
+          <div className="relative flex items-center gap-2">
+            {session ? (
               <>
-                <span className="hidden text-xs text-[#525866] sm:inline">
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="hidden rounded-md px-2 py-1 text-xs text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A] transition-colors cursor-pointer sm:inline"
+                  title="Switch account"
+                >
                   {session.user.fullName}
-                </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => void onLogout()}
@@ -193,6 +320,15 @@ export function AppShell({
                   <LogOut className="h-3.5 w-3.5" />
                 </button>
               </>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#006689] px-3.5 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                Sign in
+              </button>
             )}
 
             <button
@@ -247,88 +383,7 @@ export function AppShell({
           </div>
         )}
 
-        {showAuthGate ? (
-          <section className="mx-auto max-w-md rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-6">
-            <h1 className="text-base font-semibold text-[#0A0A0A]">
-              {isRoleMismatch
-                ? `Switch account for ${activeTabMeta?.label}`
-                : `Sign in to ${activeTabMeta?.label}`}
-            </h1>
-
-            <form
-              onSubmit={(e) => void handleManualLogin(e)}
-              className="mt-4 space-y-3"
-            >
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[#525866]">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={manualEmail}
-                  onChange={(e) => setManualEmail(e.target.value)}
-                  placeholder="operator@aquasense.in"
-                  className="w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#006689]"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[#525866]">
-                  Password
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={manualPassword}
-                  onChange={(e) => setManualPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-sm text-[#0A0A0A] outline-none focus:border-[#006689]"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loggingInEmail !== null}
-                className="w-full rounded-lg bg-[#006689] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {loggingInEmail ? "Signing in..." : "Sign in"}
-              </button>
-            </form>
-
-            {loginError && (
-              <p className="mt-3 rounded-lg bg-[#FDE8E6] px-3 py-2 text-xs font-medium text-[#7F1D1D]">
-                {loginError}
-              </p>
-            )}
-
-            <div className="mt-5 border-t border-[#E3E7EB] pt-4">
-              <p className="text-[11px] font-medium text-[#525866]">
-                Quick access
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {DEMO_ACCOUNTS.map((acct) => {
-                  const isTarget = acct.tab === activeTab;
-                  return (
-                    <button
-                      key={acct.email}
-                      type="button"
-                      disabled={loggingInEmail !== null}
-                      onClick={() => void handleQuickLogin(acct.email, acct.tab)}
-                      className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
-                        isTarget
-                          ? "border-[#006689] bg-[#E3F3FC] text-[#001E2B]"
-                          : "border-[#E3E7EB] bg-[#F7F8F8] text-[#525866] hover:text-[#0A0A0A]"
-                      }`}
-                    >
-                      {acct.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-        ) : (
-          children
-        )}
+        {children}
       </main>
     </div>
   );
