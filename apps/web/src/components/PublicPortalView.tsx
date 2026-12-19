@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Droplets,
-  ExternalLink,
   FlaskConical,
   Layers,
   MoreHorizontal,
@@ -450,32 +449,12 @@ export function PublicPortalView({
         };
       });
 
-    const googleMapsExternalUrl =
-      activeMapStation &&
-      typeof activeMapStation.latitude === "number" &&
-      typeof activeMapStation.longitude === "number"
-        ? `https://www.google.com/maps/search/?api=1&query=${activeMapStation.latitude},${activeMapStation.longitude}`
-        : null;
-
     return (
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-base font-semibold text-[#0A0A0A]">
-              {mapLoc ? mapLoc.name : `Stations (${stations.length})`}
-            </h1>
-            {googleMapsExternalUrl && (
-              <a
-                href={googleMapsExternalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-md border border-[#E3E7EB] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#006689] hover:bg-[#E3F3FC]/50 transition-colors"
-              >
-                Open in Google Maps
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
-          </div>
+          <h1 className="text-base font-semibold text-[#0A0A0A]">
+            {mapLoc ? mapLoc.name : `Stations (${stations.length})`}
+          </h1>
           {languageToggle}
         </div>
 
