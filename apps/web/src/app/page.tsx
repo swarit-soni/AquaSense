@@ -12,6 +12,7 @@ import {
   type ActiveRoleTab,
   type AuthSession,
 } from "@/components/types";
+import type { PublicLanguage } from "@/components/public-i18n";
 import type { UserRole } from "@/lib/enums";
 
 const SESSION_STORAGE_KEY = "aquasense_session_v1";
@@ -34,6 +35,7 @@ function getDefaultTabForRole(role: UserRole): ActiveRoleTab {
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<ActiveRoleTab>("PUBLIC");
   const [activeSection, setActiveSection] = useState<string>("home");
+  const [language, setLanguage] = useState<PublicLanguage>("EN");
   const [session, setSession] = useState<AuthSession | null>(null);
   const [showLogin, setShowLogin] = useState(true);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -105,6 +107,8 @@ export default function HomePage() {
       activeTab={activeTab}
       activeSection={activeSection}
       onSectionChange={setActiveSection}
+      language={language}
+      onLanguageChange={setLanguage}
       session={session}
       showLogin={showLogin}
       onOpenLogin={() => setShowLogin(true)}
@@ -118,6 +122,8 @@ export default function HomePage() {
           refreshTick={refreshTick}
           section={activeSection}
           onSectionChange={setActiveSection}
+          language={language}
+          onLanguageChange={setLanguage}
         />
       )}
       {activeTab === "OPERATOR" && session && (
