@@ -5,6 +5,7 @@ import {
   evaluateAndProcessTelemetry,
   handleRoute,
   parseJsonBody,
+  resetAppRiskBootstrap,
 } from "@/app/api/_lib/route-helpers";
 import { WaterParameter } from "@/lib/enums";
 import { AppError } from "@/lib/errors";
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
         resetLabVerificationStore();
         resetAnalyticsStore();
         resetPublicPortalStore();
+        resetAppRiskBootstrap();
         const freshSeed = await ensureAppSeeded();
 
         return {

@@ -279,6 +279,42 @@ export class IntelligenceClient {
   private readonly internalAuthSecret?: string;
   private readonly system1TimeoutMs: number;
   private readonly defaultTimeoutMs: number;
+
+  private get localStore(): {
+    latestByStation: Map<string, RiskAssessmentDetailDto>;
+    byId: Map<string, RiskAssessmentDetailDto>;
+    historyByStation: Map<string, RiskAssessmentDetailDto[]>;
+  } {
+    const g = globalThis as unknown as {
+      __aquasenseLocalRiskStore?: {
+        latestByStation: Map<string, RiskAssessmentDetailDto>;
+        byId: Map<string, RiskAssessmentDetailDto>;
+        historyByStation: Map<string, RiskAssessmentDetailDto[]>;
+      };
+    };
+    if (!g.__aquasenseLocalRiskStore) {
+      g.__aquasenseLocalRiskStore = {
+        latestByStation: new Map(),
+        byId: new Map(),
+        historyByStation: new Map(),
+      };
+    }
+    return g.__aquasenseLocalRiskStore;
+  }
+
+  recordLocalRiskAssessment(assessment: RiskAssessmentDetailDto): void {
+    this.localStore.latestByStation.set(assessment.stationId, assessment);
+    this.localStore.byId.set(assessment.assessmentId, assessment);
+    const hist = this.localStore.historyByStation.get(assessment.stationId) ?? [];
+    hist.push(assessment);
+    this.localStore.historyByStation.set(assessment.stationId, hist.slice(-50));
+  }
+
+  resetLocalRiskAssessments(): void {
+    this.localStore.latestByStation.clear();
+    this.localStore.byId.clear();
+    this.localStore.historyByStation.clear();
+  }
   private readonly fetchImpl: typeof fetch;
 
   constructor(config: IntelligenceClientConfig = {}) {
@@ -415,10 +451,18 @@ export class IntelligenceClient {
     includeDeepAnalysis = true,
   ): Promise<RiskAssessmentDetailDto> {
     const qs = `?include_deep_analysis=${includeDeepAnalysis ? "true" : "false"}`;
-    return this.request<RiskAssessmentDetailDto>(
-      `/api/v1/cri/stations/${encodeURIComponent(stationId)}/risk/latest${qs}`,
-      { timeoutMs: this.system1TimeoutMs },
-    );
+    try {
+      return await this.request<RiskAssessmentDetailDto>(
+        `/api/v1/cri/stations/${encodeURIComponent(stationId)}/risk/latest${qs}`,
+        { timeoutMs: this.system1TimeoutMs },
+      );
+    } catch (err) {
+      const cached = this.localStore.latestByStation.get(stationId);
+      if (cached) {
+        return cached;
+      }
+      throw err;
+    }
   }
 
   async getRiskAssessmentById(
@@ -426,24 +470,84 @@ export class IntelligenceClient {
     includeDeepAnalysis = true,
   ): Promise<RiskAssessmentDetailDto> {
     const qs = `?include_deep_analysis=${includeDeepAnalysis ? "true" : "false"}`;
-    return this.request<RiskAssessmentDetailDto>(
-      `/api/v1/cri/assessments/${encodeURIComponent(assessmentId)}${qs}`,
-      { timeoutMs: this.system1TimeoutMs },
-    );
+    try {
+      return await this.request<RiskAssessmentDetailDto>(
+        `/api/v1/cri/assessments/${encodeURIComponent(assessmentId)}${qs}`,
+        { timeoutMs: this.system1TimeoutMs },
+      );
+    } catch (err) {
+      const cached = this.localStore.byId.get(assessmentId);
+      if (cached) {
+        return cached;
+      }
+      throw err;
+    }
   }
 
   async getMultiStationRiskSummary(
     stationIds: string[],
     minRiskLevel?: RiskLevel,
   ): Promise<StationRiskSummaryDto[]> {
-    return this.request<StationRiskSummaryDto[]>(
-      "/api/v1/cri/stations/risk/summary",
-      {
-        method: "POST",
-        body: { stationIds, ...(minRiskLevel ? { minRiskLevel } : {}) },
-        timeoutMs: this.system1TimeoutMs,
-      },
-    );
+    try {
+      return await this.request<StationRiskSummaryDto[]>(
+        "/api/v1/cri/stations/risk/summary",
+        {
+          method: "POST",
+          body: { stationIds, ...(minRiskLevel ? { minRiskLevel } : {}) },
+          timeoutMs: this.system1TimeoutMs,
+        },
+      );
+    } catch (err) {
+      if (this.localStore.latestByStation.size === 0) {
+        throw err;
+      }
+      const riskOrder: Record<string, number> = {
+        LOW: 0,
+        MODERATE: 1,
+        HIGH: 2,
+        CRITICAL: 3,
+      };
+      const minRank = minRiskLevel ? (riskOrder[minRiskLevel] ?? 0) : 0;
+      const summaries: StationRiskSummaryDto[] = [];
+      for (const sid of stationIds) {
+        const a = this.localStore.latestByStation.get(sid);
+        if (!a) {
+          if (!minRiskLevel) {
+            summaries.push({
+              stationId: sid,
+              hasAssessment: false,
+              warningCriteriaMet: false,
+            });
+          }
+          continue;
+        }
+        if ((riskOrder[a.riskLevel] ?? 0) < minRank) {
+          continue;
+        }
+        summaries.push({
+          stationId: sid,
+          hasAssessment: true,
+          latestAssessmentId: a.assessmentId,
+          riskLevel: a.riskLevel,
+          riskScore: a.riskScore,
+          trendDirection: a.trendDirection,
+          warningCriteriaMet: a.warningCriteriaMet,
+          detectedPatternType: a.detectedPatternType,
+          predictedTimeToBreachMinutes: a.predictedTimeToBreachMinutes,
+          projectedBreachParameter: a.projectedBreachParameter,
+          confidenceScore: a.confidenceScore,
+          evaluationMode: a.evaluationMode,
+          safetyFloorOverrideApplied: a.safetyFloorOverrideApplied,
+          deepAnalysisStatus: a.deepAnalysisStatus,
+          plainLanguageExplanation: a.plainLanguageExplanation,
+          localizedSummaries: a.localizedSummaries,
+          evaluatedAt: a.evaluatedAt,
+          telemetryTimestamp: a.telemetryTimestamp,
+          baselineMaturity: a.baselineMaturity,
+        });
+      }
+      return summaries;
+    }
   }
 
   async getStationRiskHistory(
@@ -455,9 +559,38 @@ export class IntelligenceClient {
       from_timestamp: fromTimestamp,
       to_timestamp: toTimestamp,
     });
-    return this.request<StationRiskHistoryDto>(
-      `/api/v1/cri/stations/${encodeURIComponent(stationId)}/risk/history?${params.toString()}`,
-    );
+    try {
+      return await this.request<StationRiskHistoryDto>(
+        `/api/v1/cri/stations/${encodeURIComponent(stationId)}/risk/history?${params.toString()}`,
+      );
+    } catch (err) {
+      const cached = this.localStore.historyByStation.get(stationId);
+      if (cached && cached.length > 0) {
+        return {
+          stationId,
+          fromTimestamp,
+          toTimestamp,
+          assessments: cached.map((a) => ({
+            assessmentId: a.assessmentId,
+            evaluatedAt: a.evaluatedAt,
+            telemetryTimestamp: a.telemetryTimestamp,
+            riskLevel: a.riskLevel,
+            riskScore: a.riskScore,
+            trendDirection: a.trendDirection,
+            warningCriteriaMet: a.warningCriteriaMet,
+            detectedPatternType: a.detectedPatternType,
+            predictedTimeToBreachMinutes: a.predictedTimeToBreachMinutes,
+            projectedBreachParameter: a.projectedBreachParameter,
+            confidenceScore: a.confidenceScore,
+            modelVersionTag: a.modelVersionTag,
+            evaluationMode: a.evaluationMode,
+            safetyFloorOverrideApplied: a.safetyFloorOverrideApplied,
+            deepAnalysisStatus: a.deepAnalysisStatus,
+          })),
+        };
+      }
+      throw err;
+    }
   }
 
   // ---- Baselines & Recurring Patterns -------------------------------------

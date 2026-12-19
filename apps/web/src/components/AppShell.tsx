@@ -163,7 +163,7 @@ export function AppShell({
     session !== null &&
     activeTabMeta?.requiredRole !== undefined &&
     session.user.role !== activeTabMeta.requiredRole &&
-    session.user.role !== "SYSTEM_ADMIN";
+    !(session.user.role === "SYSTEM_ADMIN" && activeTab !== "LAB");
 
   async function handleQuickLogin(email: string, targetTab?: ActiveRoleTab) {
     setLoggingInEmail(email);
@@ -531,7 +531,7 @@ export function AppShell({
         )}
 
         {/* Active Workspace Content */}
-        {(!needsAuth || session) && children}
+        {(!needsAuth || (session && !isRoleMismatch)) && children}
       </main>
     </div>
   );
