@@ -11,10 +11,21 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import type { WaterParameter } from "@/lib/enums";
+import {
+  PUBLIC_COPY,
+  formatLocalizedRelativeTime,
+  translateParameter,
+  translatePrioritySite,
+  translatePublicGuidance,
+  translateRiskLevel,
+  translateStationMeta,
+  translateTrend,
+  translateVerificationBadge,
+  type PublicLanguage,
+} from "./public-i18n";
 import {
   apiFetch,
-  formatLabel,
-  formatRelativeTime,
   getSafetyBannerStyle,
   triggerFileDownload,
   type PublicParameterReadingDto,
@@ -27,91 +38,48 @@ interface PublicPortalViewProps {
   refreshTick: number;
 }
 
-type PublicLanguage = "EN" | "HI" | "MR";
+type TrendRange = "6H" | "12H" | "24H";
 
-const PARAMETER_LABELS: Record<string, string> = {
-  PH: "pH",
-  TURBIDITY: "Turbidity",
-  DISSOLVED_OXYGEN: "Dissolved Oxygen",
-  TEMPERATURE: "Temperature",
-  TDS: "TDS",
-  RESIDUAL_CHLORINE: "Residual Chlorine",
-  CONDUCTIVITY: "Conductivity",
+const RANGE_HOURS: Record<TrendRange, number> = {
+  "6H": 6,
+  "12H": 12,
+  "24H": 24,
 };
 
-const UI_COPY: Record<
-  PublicLanguage,
-  {
-    searchPlaceholder: string;
-    prioritySites: string;
-    allStations: string;
-    aiPredicted: string;
-    labConfirmed: string;
-    riskPrediction: string;
-    breachIn: string;
-    historicalTrend: string;
-    resolvedAdvisories: string;
-    noAdvisories: string;
-    noStations: string;
-  }
-> = {
-  EN: {
-    searchPlaceholder: "Search station, ward, or school...",
-    prioritySites: "Priority Sites",
-    allStations: "All Stations",
-    aiPredicted: "AI-Predicted",
-    labConfirmed: "Lab-Confirmed",
-    riskPrediction: "Risk Prediction:",
-    breachIn: "Breach in",
-    historicalTrend: "Historical Trend",
-    resolvedAdvisories: "Resolved Advisories",
-    noAdvisories: "No resolved advisories.",
-    noStations: "No stations found.",
-  },
-  HI: {
-    searchPlaceholder: "स्टेशन, वार्ड या स्कूल खोजें...",
-    prioritySites: "प्राथमिकता स्थल",
-    allStations: "सभी स्टेशन",
-    aiPredicted: "एआई-पूर्वानुमानित",
-    labConfirmed: "प्रयोगशाला-पुष्ट",
-    riskPrediction: "जोखिम पूर्वानुमान:",
-    breachIn: "सीमा उल्लंघन",
-    historicalTrend: "ऐतिहासिक रुझान",
-    resolvedAdvisories: "सुलझाई गई सलाह",
-    noAdvisories: "कोई हालिया सलाह नहीं।",
-    noStations: "कोई स्टेशन नहीं मिला।",
-  },
-  MR: {
-    searchPlaceholder: "स्टेशन, प्रभाग किंवा शाळा शोधा...",
-    prioritySites: "प्राधान्य स्थळे",
-    allStations: "सर्व स्टेशन",
-    aiPredicted: "एआय-अंदाजित",
-    labConfirmed: "प्रयोगशाळा-पुष्ट",
-    riskPrediction: "धोका अंदाज:",
-    breachIn: "मर्यादा उल्लंघन",
-    historicalTrend: "ऐतिहासिक कल",
-    resolvedAdvisories: "निवारित सूचना",
-    noAdvisories: "कोणत्याही निवारित सूचना नाहीत.",
-    noStations: "कोणतेही स्टेशन सापडले नाही.",
-  },
-};
-
-function ParameterMetric({ reading }: { reading: PublicParameterReadingDto }) {
+function ParameterMetric({
+  reading,
+  language,
+  isSelected,
+  onSelect,
+}: {
+  reading: PublicParameterReadingDto;
+  language: PublicLanguage;
+  isSelected: boolean;
+  onSelect: () => void;
+}) {
+  const copy = PUBLIC_COPY[language];
   const isOk = reading.bisComplianceStatus === "WITHIN_ACCEPTABLE";
   const isExceed = reading.bisComplianceStatus === "EXCEEDS_PERMISSIBLE";
   const bisText =
     reading.bisAcceptableMin !== null && reading.bisAcceptableMax !== null
-      ? `BIS ${reading.bisAcceptableMin}–${reading.bisAcceptableMax}`
+      ? `${copy.bisPrefix} ${reading.bisAcceptableMin}–${reading.bisAcceptableMax}`
       : reading.bisAcceptableMax !== null
-        ? `BIS ≤${reading.bisAcceptableMax} ${reading.unit}`
+        ? `${copy.bisPrefix} ≤${reading.bisAcceptableMax} ${reading.unit}`
         : null;
 
   return (
-    <div className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-4">
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`rounded-lg border p-4 text-left transition-colors cursor-pointer ${
+        isSelected
+          ? "border-[#006689] bg-[#E3F3FC]/35"
+          : "border-[#E3E7EB] bg-[#FFFFFF] hover:border-[#CBD5E1]"
+      }`}
+    >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-[#525866]">
-          {PARAMETER_LABELS[reading.parameterCode] ??
-            formatLabel(reading.parameterCode)}
+          {translateParameter(reading.parameterCode, language)}
         </span>
         {bisText && (
           <span
@@ -133,13 +101,14 @@ function ParameterMetric({ reading }: { reading: PublicParameterReadingDto }) {
           {reading.unit}
         </span>
       </p>
-    </div>
+    </button>
   );
 }
 
 export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
   const [language, setLanguage] = useState<PublicLanguage>("EN");
-  const [trendRange, setTrendRange] = useState<"30D" | "90D">("30D");
+  const [trendRange, setTrendRange] = useState<TrendRange>("24H");
+  const [selectedParam, setSelectedParam] = useState<WaterParameter>("TURBIDITY");
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityOnly, setPriorityOnly] = useState(false);
 
@@ -204,6 +173,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     return () => clearTimeout(timer);
   }, [fetchStationsAndAdvisories, refreshTick]);
 
+  // Fetch station overview + real time-series trends for the selected range
   useEffect(() => {
     if (!selectedStationId) {
       setSelectedOverview(null);
@@ -211,11 +181,31 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     }
     let cancelled = false;
     setLoadingDetail(true);
+
+    const toDate = new Date();
+    const fromDate = new Date(
+      toDate.getTime() - RANGE_HOURS[trendRange] * 60 * 60 * 1000,
+    );
+    const params = new URLSearchParams({
+      preferredLanguage: language,
+      fromTimestamp: fromDate.toISOString(),
+      toTimestamp: toDate.toISOString(),
+    });
+
     apiFetch<PublicStationOverviewDto>(
-      `/api/v1/public/stations/${selectedStationId}?preferredLanguage=${language}`,
+      `/api/v1/public/stations/${selectedStationId}?${params.toString()}`,
     )
       .then((detail) => {
-        if (!cancelled) setSelectedOverview(detail);
+        if (!cancelled) {
+          setSelectedOverview(detail);
+          const availableParams = detail.trends?.parameterSeries ?? [];
+          if (
+            availableParams.length > 0 &&
+            !availableParams.some((s) => s.parameterCode === selectedParam)
+          ) {
+            setSelectedParam(availableParams[0].parameterCode);
+          }
+        }
       })
       .catch(() => {
         if (!cancelled) setSelectedOverview(null);
@@ -226,7 +216,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [selectedStationId, language, refreshTick]);
+  }, [selectedStationId, language, trendRange, refreshTick]);
 
   async function handleDownload(
     datasetType: "VALIDATED_MEASUREMENTS" | "RESOLVED_ADVISORIES",
@@ -279,12 +269,27 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
 
   const isLabConfirmed =
     selectedOverview?.verificationStatus === "LAB_CONFIRMED";
-  const copy = UI_COPY[language];
+  const copy = PUBLIC_COPY[language];
 
-  const trendSeries = (selectedOverview?.latestReadings ?? []).map((r, i) => ({
-    label: PARAMETER_LABELS[r.parameterCode] ?? `P${i + 1}`,
-    value: Number(r.value),
-  }));
+  const locale =
+    language === "HI" ? "hi-IN" : language === "MR" ? "mr-IN" : "en-IN";
+
+  const activeSeries = (selectedOverview?.trends?.parameterSeries ?? []).find(
+    (s) => s.parameterCode === selectedParam,
+  );
+
+  const trendChartData = (activeSeries?.points ?? []).map((pt) => {
+    const d = new Date(pt.recordedAt);
+    return {
+      time: Number.isNaN(d.getTime())
+        ? ""
+        : d.toLocaleTimeString(locale, {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+      value: Number(pt.value),
+    };
+  });
 
   const languageToggle = (
     <div className="inline-flex rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-0.5">
@@ -374,6 +379,13 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                   : language === "HI"
                     ? banner.labelHi
                     : banner.labelEn;
+              const loc = translateStationMeta(
+                st.stationCode,
+                st.name,
+                st.villageOrWard,
+                st.district,
+                language,
+              );
 
               return (
                 <button
@@ -401,10 +413,10 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                     </div>
 
                     <h2 className="mt-3 text-sm font-semibold text-[#0A0A0A]">
-                      {st.name}
+                      {loc.name}
                     </h2>
                     <p className="mt-0.5 text-xs text-[#525866]">
-                      {st.villageOrWard}, {st.district}
+                      {loc.villageOrWard}, {loc.district}
                     </p>
                   </div>
 
@@ -412,8 +424,11 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                     <span className="font-mono">{st.stationCode}</span>
                     <span>
                       {st.isPrioritySite
-                        ? formatLabel(st.prioritySiteType)
-                        : formatRelativeTime(st.lastUpdatedAt)}
+                        ? translatePrioritySite(st.prioritySiteType, language)
+                        : formatLocalizedRelativeTime(
+                            st.lastUpdatedAt,
+                            language,
+                          )}
                     </span>
                   </div>
                 </button>
@@ -428,6 +443,26 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
   // -------------------------------------------------------------------------
   // 2. Selected Station Detail View (Full-width, evenly distributed)
   // -------------------------------------------------------------------------
+  const localizedStation = selectedOverview
+    ? translateStationMeta(
+        selectedOverview.stationCode,
+        selectedOverview.stationName,
+        selectedOverview.villageOrWard,
+        selectedOverview.district,
+        language,
+      )
+    : null;
+
+  const localizedGuidance = selectedOverview
+    ? translatePublicGuidance({
+        rawGuidance: selectedOverview.publicGuidance,
+        stationCode: selectedOverview.stationCode,
+        safetyBanner: selectedOverview.safetyBanner,
+        trendDirection: selectedOverview.riskPrediction?.trendDirection,
+        lang: language,
+      })
+    : null;
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
@@ -456,19 +491,23 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
       <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-6">
         {loadingDetail && !selectedOverview ? (
           <p className="py-10 text-center text-xs text-[#525866]">
-            Loading station readings...
+            {copy.loadingReadings}
           </p>
-        ) : selectedOverview && activeBannerStyle ? (
+        ) : selectedOverview && activeBannerStyle && localizedStation ? (
           <div className="space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E3E7EB] pb-4">
               <div>
                 <h1 className="text-lg font-semibold text-[#0A0A0A]">
-                  {selectedOverview.stationName}
+                  {localizedStation.name}
                 </h1>
                 <p className="mt-0.5 text-xs text-[#525866]">
                   {selectedOverview.stationCode} ·{" "}
-                  {selectedOverview.villageOrWard}, {selectedOverview.district}{" "}
-                  · {formatRelativeTime(selectedOverview.lastValidatedAt)}
+                  {localizedStation.villageOrWard}, {localizedStation.district}{" "}
+                  ·{" "}
+                  {formatLocalizedRelativeTime(
+                    selectedOverview.lastValidatedAt,
+                    language,
+                  )}
                 </p>
               </div>
 
@@ -492,22 +531,24 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       : "bg-[#EEEBF7] text-[#1C1736]"
                   }`}
                 >
-                  {selectedOverview.verificationBadgeLabel ||
-                    (isLabConfirmed ? copy.labConfirmed : copy.aiPredicted)}
+                  {translateVerificationBadge(
+                    selectedOverview.verificationStatus,
+                    language,
+                  )}
                 </span>
 
                 <button
                   type="button"
                   onClick={() => setExportMenuOpen((o) => !o)}
-                  title="Download data"
-                  aria-label="Download data"
+                  title={copy.downloadCsv}
+                  aria-label={copy.downloadCsv}
                   className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A] transition-colors cursor-pointer"
                 >
                   <MoreHorizontal className="h-4 w-4" />
                 </button>
 
                 {exportMenuOpen && (
-                  <div className="absolute right-0 top-9 z-20 w-48 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-1 shadow-sm">
+                  <div className="absolute right-0 top-9 z-20 w-52 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-1 shadow-sm">
                     <button
                       type="button"
                       disabled={downloadingKey !== null}
@@ -516,7 +557,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       }
                       className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
                     >
-                      Download Measurements (CSV)
+                      {copy.downloadCsv}
                     </button>
                     <button
                       type="button"
@@ -526,24 +567,27 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       }
                       className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
                     >
-                      Download Advisories (JSON)
+                      {copy.downloadJson}
                     </button>
                   </div>
                 )}
               </div>
             </div>
 
-            {selectedOverview.publicGuidance && (
+            {localizedGuidance && (
               <p className="rounded-lg bg-[#F2F4F6] px-4 py-3 text-xs leading-relaxed text-[#0A0A0A]">
-                {selectedOverview.publicGuidance}
+                {localizedGuidance}
               </p>
             )}
 
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
               {selectedOverview.latestReadings.map((reading) => (
                 <ParameterMetric
                   key={reading.parameterCode}
                   reading={reading}
+                  language={language}
+                  isSelected={reading.parameterCode === selectedParam}
+                  onSelect={() => setSelectedParam(reading.parameterCode)}
                 />
               ))}
             </div>
@@ -556,13 +600,17 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                   </span>
                   <span className="font-semibold text-[#0A0A0A] tabular-telemetry">
                     {Math.round(selectedOverview.riskPrediction.riskScore)}%{" "}
-                    {formatLabel(selectedOverview.riskPrediction.riskLevel)}
+                    {translateRiskLevel(
+                      selectedOverview.riskPrediction.riskLevel,
+                      language,
+                    )}
                   </span>
                   <span className="text-[#525866]">
                     {" "}
                     ·{" "}
-                    {formatLabel(
+                    {translateTrend(
                       selectedOverview.riskPrediction.trendDirection,
+                      language,
                     )}
                   </span>
                 </div>
@@ -574,7 +622,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       selectedOverview.riskPrediction
                         .predictedTimeToBreachMinutes
                     }{" "}
-                    min
+                    {copy.minUnit}
                   </span>
                 )}
               </div>
@@ -583,15 +631,22 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
         ) : null}
       </section>
 
-      {/* Bottom Even Split: Historical Trend + Resolved Advisories */}
+      {/* Bottom Even Split: Real Time-Series Historical Trend + Resolved Advisories */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-6">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
-              {copy.historicalTrend}
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
+                {copy.historicalTrend}
+              </h2>
+              <span className="text-xs font-medium text-[#0A0A0A]">
+                · {translateParameter(selectedParam, language)}
+                {activeSeries?.unit ? ` (${activeSeries.unit})` : ""}
+              </span>
+            </div>
+
             <div className="inline-flex rounded-md border border-[#E3E7EB] p-0.5">
-              {(["30D", "90D"] as const).map((r) => (
+              {(["6H", "12H", "24H"] as const).map((r) => (
                 <button
                   key={r}
                   type="button"
@@ -602,18 +657,18 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       : "text-[#525866]"
                   }`}
                 >
-                  {r}
+                  {copy.ranges[r]}
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="mt-4 h-[190px]">
-            {trendSeries.length > 0 ? (
+          <div className="mt-4 h-[200px]">
+            {trendChartData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
-                  data={trendSeries}
-                  margin={{ top: 8, right: 8, left: -24, bottom: 0 }}
+                  data={trendChartData}
+                  margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -621,15 +676,17 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                     stroke="#E3E7EB"
                   />
                   <XAxis
-                    dataKey="label"
+                    dataKey="time"
                     tick={{ fontSize: 11, fill: "#525866" }}
                     axisLine={false}
                     tickLine={false}
+                    minTickGap={24}
                   />
                   <YAxis
                     tick={{ fontSize: 11, fill: "#525866" }}
                     axisLine={false}
                     tickLine={false}
+                    domain={["auto", "auto"]}
                   />
                   <Tooltip
                     contentStyle={{
@@ -643,13 +700,13 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                     dataKey="value"
                     stroke="#006689"
                     strokeWidth={2}
-                    dot={{ r: 3, fill: "#006689" }}
+                    dot={{ r: 2.5, fill: "#006689" }}
                   />
                 </LineChart>
               </ResponsiveContainer>
             ) : (
               <div className="flex h-full items-center justify-center text-xs text-[#525866]">
-                No trend data available.
+                {copy.noTrendData}
               </div>
             )}
           </div>
@@ -664,24 +721,33 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
             {advisories.length === 0 ? (
               <p className="py-2 text-xs text-[#525866]">{copy.noAdvisories}</p>
             ) : (
-              advisories.slice(0, 5).map((adv) => (
-                <div
-                  key={adv.advisoryId}
-                  className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#0A0A0A]">
-                      {adv.stationName}
-                    </p>
-                    <p className="mt-0.5 text-xs text-[#525866]">
-                      {adv.publicAdvisorySummary}
-                    </p>
+              advisories.slice(0, 5).map((adv) => {
+                const advStation = translateStationMeta(
+                  adv.stationCode,
+                  adv.stationName,
+                  "",
+                  "",
+                  language,
+                );
+                return (
+                  <div
+                    key={adv.advisoryId}
+                    className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[#0A0A0A]">
+                        {advStation.name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#525866]">
+                        {adv.publicAdvisorySummary}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-[11px] text-[#525866] tabular-telemetry">
+                      {formatLocalizedRelativeTime(adv.resolvedAt, language)}
+                    </span>
                   </div>
-                  <span className="shrink-0 text-[11px] text-[#525866] tabular-telemetry">
-                    {formatRelativeTime(adv.resolvedAt)}
-                  </span>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </section>

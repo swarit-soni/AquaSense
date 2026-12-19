@@ -153,6 +153,32 @@ export interface PublicRiskSummaryDto {
   evaluatedAt: string;
 }
 
+export interface PublicParameterTrendSeriesDto {
+  parameterCode: WaterParameter;
+  unit: string;
+  bisAcceptableMin: number | null;
+  bisAcceptableMax: number | null;
+  bisPermissibleMax: number | null;
+  points: Array<{
+    recordedAt: string;
+    value: number;
+    bisComplianceStatus: BisComplianceStatus;
+  }>;
+}
+
+export interface PublicStationTrendsDto {
+  stationId: string;
+  fromTimestamp: string;
+  toTimestamp: string;
+  parameterSeries: PublicParameterTrendSeriesDto[];
+  riskTimeline: Array<{
+    evaluatedAt: string;
+    riskLevel: RiskLevel;
+    riskScore: number;
+    trendDirection: TrendDirection;
+  }>;
+}
+
 export interface PublicStationOverviewDto {
   stationId: string;
   stationCode: string;
@@ -172,6 +198,7 @@ export interface PublicStationOverviewDto {
   latestReadings: PublicParameterReadingDto[];
   lastValidatedAt: string | null;
   riskPrediction: PublicRiskSummaryDto | null;
+  trends?: PublicStationTrendsDto;
   degradedSources?: string[];
   asOfTimestamp?: string;
 }
