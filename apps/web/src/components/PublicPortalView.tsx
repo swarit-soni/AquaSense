@@ -1,7 +1,21 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, MoreHorizontal, Search, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Droplets,
+  ExternalLink,
+  FlaskConical,
+  Layers,
+  MoreHorizontal,
+  Search,
+  ShieldCheck,
+  Thermometer,
+  Waves,
+  Wind,
+  X,
+  Zap,
+} from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -49,6 +63,29 @@ const RANGE_HOURS: Record<TrendRange, number> = {
   "24H": 24,
 };
 
+function getParameterIcon(
+  code: string,
+): React.ComponentType<{ className?: string }> {
+  switch (code) {
+    case "PH":
+      return FlaskConical;
+    case "TURBIDITY":
+      return Waves;
+    case "DISSOLVED_OXYGEN":
+      return Wind;
+    case "TEMPERATURE":
+      return Thermometer;
+    case "TDS":
+      return Layers;
+    case "RESIDUAL_CHLORINE":
+      return ShieldCheck;
+    case "CONDUCTIVITY":
+      return Zap;
+    default:
+      return Droplets;
+  }
+}
+
 function ParameterMetric({
   reading,
   language,
@@ -61,6 +98,7 @@ function ParameterMetric({
   onSelect: () => void;
 }) {
   const copy = PUBLIC_COPY[language];
+  const ParamIcon = getParameterIcon(reading.parameterCode);
   const isOk = reading.bisComplianceStatus === "WITHIN_ACCEPTABLE";
   const isExceed = reading.bisComplianceStatus === "EXCEEDS_PERMISSIBLE";
   const bisText =
@@ -81,12 +119,15 @@ function ParameterMetric({
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-[#525866]">
-          {translateParameter(reading.parameterCode, language)}
+        <span className="inline-flex items-center gap-1.5 text-xs text-[#525866]">
+          <ParamIcon className="h-3.5 w-3.5 shrink-0 text-[#006689]" />
+          <span className="truncate">
+            {translateParameter(reading.parameterCode, language)}
+          </span>
         </span>
         {bisText && (
           <span
-            className={`text-[11px] font-medium tabular-telemetry ${
+            className={`shrink-0 text-[11px] font-medium tabular-telemetry ${
               isExceed
                 ? "text-[#BA1A1A]"
                 : isOk

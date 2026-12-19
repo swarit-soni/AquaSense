@@ -1,7 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowRight, RefreshCw } from "lucide-react";
+import {
+  ArrowRight,
+  Droplets,
+  FlaskConical,
+  Layers,
+  RefreshCw,
+  ShieldCheck,
+  Thermometer,
+  Waves,
+  Wind,
+  Zap,
+} from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -85,6 +96,29 @@ const RANGE_HOURS: Record<TrendRange, number> = {
   "12H": 12,
   "24H": 24,
 };
+
+function getParameterIcon(
+  code: string,
+): React.ComponentType<{ className?: string }> {
+  switch (code) {
+    case "PH":
+      return FlaskConical;
+    case "TURBIDITY":
+      return Waves;
+    case "DISSOLVED_OXYGEN":
+      return Wind;
+    case "TEMPERATURE":
+      return Thermometer;
+    case "TDS":
+      return Layers;
+    case "RESIDUAL_CHLORINE":
+      return ShieldCheck;
+    case "CONDUCTIVITY":
+      return Zap;
+    default:
+      return Droplets;
+  }
+}
 
 function getTelemetryStatus(reading?: PublicParameterReadingDto): {
   cls: string;
@@ -611,6 +645,7 @@ export function OperatorView({
           {CORE_TELEMETRY_META.map((meta) => {
             const reading = readingsByCode.get(meta.code);
             const status = getTelemetryStatus(reading);
+            const ParamIcon = getParameterIcon(meta.code);
             const isSelected = selectedParam === meta.code;
             const bisLabel =
               reading?.bisAcceptableMin !== null &&
@@ -635,7 +670,8 @@ export function OperatorView({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#525866]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525866]">
+                    <ParamIcon className="h-3.5 w-3.5 shrink-0 text-[#006689]" />
                     {meta.label}
                   </span>
                   <span className={`text-[11px] font-semibold ${status.cls}`}>
@@ -658,6 +694,7 @@ export function OperatorView({
 
           {extraReadings.map((reading) => {
             const status = getTelemetryStatus(reading);
+            const ParamIcon = getParameterIcon(reading.parameterCode);
             const isSelected = selectedParam === reading.parameterCode;
             return (
               <button
@@ -671,7 +708,8 @@ export function OperatorView({
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#525866]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525866]">
+                    <ParamIcon className="h-3.5 w-3.5 shrink-0 text-[#006689]" />
                     {formatLabel(reading.parameterCode)}
                   </span>
                   <span className={`text-[11px] font-semibold ${status.cls}`}>
