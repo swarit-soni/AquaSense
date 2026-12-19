@@ -10,9 +10,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "AquaSense — Intelligence That Flows.",
+  title: "AquaSense",
   description:
-    "Sense Beyond Sight. AI-assisted drinking water contamination early warning, BIS IS 10500 lab verification, and login-free public water safety transparency.",
+    "Water quality monitoring, contamination risk prediction, BIS IS 10500 lab verification, and public water safety data.",
 };
 
 export default function RootLayout({
@@ -22,7 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={plusJakartaSans.variable}>
-      <body className="min-h-screen bg-[#F7F8F8] text-[#000000] font-sans antialiased selection:bg-[#C2E8FF] selection:text-[#001E2B]">
+      <body className="min-h-screen bg-[#F7F8F8] text-[#0A0A0A] font-sans antialiased selection:bg-[#E3F3FC] selection:text-[#001E2B]">
         {children}
       </body>
     </html>

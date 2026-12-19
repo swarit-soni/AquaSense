@@ -2,20 +2,14 @@
 
 import React, { useState } from "react";
 import {
-  Activity,
   BarChart3,
-  CloudRain,
+  Droplets,
   FlaskConical,
   Globe,
   LogOut,
-  RotateCcw,
   Settings,
-  ShieldAlert,
-  Sparkles,
-  Wrench,
-  Zap,
+  SlidersHorizontal,
 } from "lucide-react";
-import { translateRole, type UiLanguage } from "./i18n";
 import {
   DEMO_ACCOUNTS,
   apiFetch,
@@ -28,181 +22,123 @@ interface AppShellProps {
   activeTab: ActiveRoleTab;
   onTabChange: (tab: ActiveRoleTab) => void;
   session: AuthSession | null;
-  language: UiLanguage;
+  showLogin: boolean;
+  onOpenLogin: () => void;
+  onEnterPublic: () => void;
   onLoginSuccess: (session: AuthSession, targetTab?: ActiveRoleTab) => void;
   onLogout: () => Promise<void>;
-  onScenarioTriggered: (scenario: DemoScenario, message: string) => void;
+  onScenarioTriggered: () => void;
   children: React.ReactNode;
 }
 
 const ROLE_TABS: Array<{
   id: ActiveRoleTab;
-  labelEn: string;
-  labelHi: string;
-  shortEn: string;
-  shortHi: string;
-  icon: React.ComponentType<{ className?: string }>;
+  label: string;
   requiredRole?: AuthSession["user"]["role"];
+}> = [
+  { id: "PUBLIC", label: "Public" },
+  { id: "OPERATOR", label: "Operator", requiredRole: "PLANT_OPERATOR" },
+  { id: "LAB", label: "Lab", requiredRole: "LAB_TECHNICIAN" },
+  { id: "ANALYTICS", label: "Manager", requiredRole: "WATER_MANAGER" },
+  { id: "ADMIN", label: "Admin", requiredRole: "SYSTEM_ADMIN" },
+];
+
+const VIEW_CARDS: Array<{
+  id: ActiveRoleTab;
+  title: string;
+  subtitle: string;
+  email?: string;
+  icon: React.ComponentType<{ className?: string }>;
 }> = [
   {
     id: "PUBLIC",
-    labelEn: "Public Portal",
-    labelHi: "सार्वजनिक पोर्टल",
-    shortEn: "Public",
-    shortHi: "पोर्टल",
+    title: "Public Portal",
+    subtitle: "Station safety & trends",
     icon: Globe,
   },
   {
     id: "OPERATOR",
-    labelEn: "Operator",
-    labelHi: "ऑपरेटर",
-    shortEn: "Operator",
-    shortHi: "ऑपरेटर",
-    icon: ShieldAlert,
-    requiredRole: "PLANT_OPERATOR",
+    title: "Plant Operator",
+    subtitle: "Live telemetry & alerts",
+    email: DEMO_ACCOUNTS[0].email,
+    icon: Droplets,
   },
   {
     id: "LAB",
-    labelEn: "Lab Queue",
-    labelHi: "लैब कतार",
-    shortEn: "Lab",
-    shortHi: "लैब",
+    title: "Lab Technician",
+    subtitle: "BIS IS 10500 verification",
+    email: DEMO_ACCOUNTS[1].email,
     icon: FlaskConical,
-    requiredRole: "LAB_TECHNICIAN",
   },
   {
     id: "ANALYTICS",
-    labelEn: "Manager Analytics",
-    labelHi: "प्रबंधक विश्लेषण",
-    shortEn: "Analytics",
-    shortHi: "विश्लेषण",
+    title: "Water Manager",
+    subtitle: "Regional risk & escalations",
+    email: DEMO_ACCOUNTS[2].email,
     icon: BarChart3,
-    requiredRole: "WATER_MANAGER",
   },
   {
     id: "ADMIN",
-    labelEn: "System Admin",
-    labelHi: "सिस्टम एडमिन",
-    shortEn: "Admin",
-    shortHi: "एडमिन",
+    title: "System Admin",
+    subtitle: "Stations & probe faults",
+    email: DEMO_ACCOUNTS[3].email,
     icon: Settings,
-    requiredRole: "SYSTEM_ADMIN",
   },
 ];
 
-const DEMO_SCENARIOS: Array<{
-  id: DemoScenario;
-  labelEn: string;
-  labelHi: string;
-  icon: React.ComponentType<{ className?: string }>;
-  accentClass: string;
-}> = [
-  {
-    id: "MONSOON_RUNOFF",
-    labelEn: "Monsoon Runoff",
-    labelHi: "मानसून अपवाह",
-    icon: CloudRain,
-    accentClass: "hover:bg-[#CFEAFC] hover:text-[#001E2B]",
-  },
-  {
-    id: "CHEMICAL_SPIKE",
-    labelEn: "Chemical Spike",
-    labelHi: "रासायनिक स्पाइक",
-    icon: Zap,
-    accentClass: "hover:bg-[#FDE2C8] hover:text-[#6C250D]",
-  },
-  {
-    id: "FLATLINED_PROBE",
-    labelEn: "Flatlined Probe",
-    labelHi: "फ्लैटलाइन प्रोब",
-    icon: Wrench,
-    accentClass: "hover:bg-[#E3DCFA] hover:text-[#1B1633]",
-  },
-  {
-    id: "RESET",
-    labelEn: "Reset Demo",
-    labelHi: "डेमो रीसेट",
-    icon: RotateCcw,
-    accentClass: "hover:bg-[#D1F0DF] hover:text-[#093B21]",
-  },
+const DEMO_SCENARIOS: Array<{ id: DemoScenario; label: string }> = [
+  { id: "MONSOON_RUNOFF", label: "Monsoon Runoff" },
+  { id: "CHEMICAL_SPIKE", label: "Chemical Spike" },
+  { id: "FLATLINED_PROBE", label: "Flatlined Probe" },
+  { id: "RESET", label: "Reset Demo" },
 ];
 
 export function AppShell({
   activeTab,
   onTabChange,
   session,
-  language,
+  showLogin,
+  onOpenLogin,
+  onEnterPublic,
   onLoginSuccess,
   onLogout,
   onScenarioTriggered,
   children,
 }: AppShellProps) {
+  const [loadingTab, setLoadingTab] = useState<ActiveRoleTab | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
+
+  const [demoMenuOpen, setDemoMenuOpen] = useState(false);
   const [triggeringScenario, setTriggeringScenario] =
     useState<DemoScenario | null>(null);
-  const [scenarioNotice, setScenarioNotice] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
+  const [scenarioNotice, setScenarioNotice] = useState<string | null>(null);
 
-  const [loggingInEmail, setLoggingInEmail] = useState<string | null>(null);
-  const [loginError, setLoginError] = useState<string | null>(null);
-  const [showManualLogin, setShowManualLogin] = useState(false);
-  const [manualEmail, setManualEmail] = useState("");
-  const [manualPassword, setManualPassword] = useState("");
+  const visibleTabs = session
+    ? ROLE_TABS.filter(
+        (t) =>
+          t.id === "PUBLIC" ||
+          t.requiredRole === session.user.role ||
+          (session.user.role === "SYSTEM_ADMIN" && t.id !== "LAB"),
+      )
+    : [];
 
-  const isHi = language === "HI";
-  const activeTabMeta = ROLE_TABS.find((t) => t.id === activeTab);
-  const activeTabLabel = activeTabMeta
-    ? isHi
-      ? activeTabMeta.labelHi
-      : activeTabMeta.labelEn
-    : "";
-  const needsAuth = activeTab !== "PUBLIC";
-  const isRoleMismatch =
-    needsAuth &&
-    session !== null &&
-    activeTabMeta?.requiredRole !== undefined &&
-    session.user.role !== activeTabMeta.requiredRole &&
-    !(session.user.role === "SYSTEM_ADMIN" && activeTab !== "LAB");
-
-  async function handleQuickLogin(email: string, targetTab?: ActiveRoleTab) {
-    setLoggingInEmail(email);
-    setLoginError(null);
-    try {
-      const result = await apiFetch<AuthSession>("/api/v1/auth/login", {
-        method: "POST",
-        body: JSON.stringify({ email, password: "aquasense123" }),
-      });
-      onLoginSuccess(result, targetTab);
-    } catch (err) {
-      setLoginError(
-        err instanceof Error ? err.message : "Failed to sign in to demo account",
-      );
-    } finally {
-      setLoggingInEmail(null);
+  async function handleSelectViewCard(card: (typeof VIEW_CARDS)[number]) {
+    if (!card.email) {
+      onEnterPublic();
+      return;
     }
-  }
-
-  async function handleManualLogin(e: React.FormEvent) {
-    e.preventDefault();
-    if (!manualEmail.trim() || !manualPassword) return;
-    setLoggingInEmail(manualEmail.trim());
+    setLoadingTab(card.id);
     setLoginError(null);
     try {
       const result = await apiFetch<AuthSession>("/api/v1/auth/login", {
         method: "POST",
-        body: JSON.stringify({
-          email: manualEmail.trim(),
-          password: manualPassword,
-        }),
+        body: JSON.stringify({ email: card.email, password: "aquasense123" }),
       });
-      onLoginSuccess(result);
-      setShowManualLogin(false);
-      setManualPassword("");
+      onLoginSuccess(result, card.id);
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : "Invalid credentials");
+      setLoginError(err instanceof Error ? err.message : "Failed to sign in");
     } finally {
-      setLoggingInEmail(null);
+      setLoadingTab(null);
     }
   }
 
@@ -218,320 +154,207 @@ export function AppShell({
         },
         session?.sessionToken,
       );
-      const msg =
+      setScenarioNotice(
         res.message ||
-        res.summary ||
-        `Scenario "${scenario.replace(/_/g, " ")}" applied across AquaSense.`;
-      setScenarioNotice({ type: "success", text: msg });
-      onScenarioTriggered(scenario, msg);
+          res.summary ||
+          `Applied ${scenario.replace(/_/g, " ").toLowerCase()}.`,
+      );
+      setDemoMenuOpen(false);
+      onScenarioTriggered();
     } catch (err) {
-      setScenarioNotice({
-        type: "error",
-        text:
-          err instanceof Error
-            ? err.message
-            : "Failed to trigger live scenario",
-      });
+      setScenarioNotice(
+        err instanceof Error ? err.message : "Failed to run scenario",
+      );
     } finally {
       setTriggeringScenario(null);
     }
   }
 
-  return (
-    <div className="min-h-screen bg-[#F7F9FB] text-[#0B131E]">
-      {/* Minimal Borderless Top App Bar */}
-      <header className="sticky top-0 z-30 bg-[#FFFFFF]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          {/* Brand Emblem */}
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F1F5F9] p-1">
-              <img
-                src="/aquasense-logo.svg"
-                alt="AquaSense iconmark"
-                className="h-8 w-8 object-contain"
-              />
-            </div>
-            <div>
-              <span className="text-base font-bold tracking-tight text-[#0B131E]">
-                AquaSense
-              </span>
-              <p className="text-xs text-[#3E4C5E]">
-                {isHi
-                  ? "प्रवाहमान बुद्धिमत्ता · दृष्टि से परे संवेदना"
-                  : "Intelligence That Flows. · Sense Beyond Sight."}
-              </p>
-            </div>
+  // -------------------------------------------------------------------------
+  // 5-Card Prototype View Selector (with primary-color gradient cloud)
+  // -------------------------------------------------------------------------
+  if (showLogin) {
+    return (
+      <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-[#F7F8F8] px-5 py-12 text-[#0A0A0A]">
+        {/* Primary Color Gradient Cloud */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+        >
+          <div className="h-[420px] w-[760px] rounded-full bg-gradient-to-tr from-[#006689]/30 via-[#009FE3]/25 to-[#C2E8FF]/60 blur-3xl" />
+          <div className="absolute -translate-x-44 translate-y-16 h-[280px] w-[420px] rounded-full bg-[#006689]/20 blur-3xl" />
+          <div className="absolute translate-x-44 -translate-y-16 h-[260px] w-[400px] rounded-full bg-[#00B4D8]/25 blur-3xl" />
+        </div>
+
+        <div className="relative z-10 w-full max-w-5xl">
+          <div className="mb-8 flex flex-col items-center text-center">
+            <img
+              src="/aquasense-logo.svg"
+              alt="AquaSense"
+              className="h-9 w-9 object-contain"
+            />
+            <h1 className="mt-3 font-display text-xl font-semibold tracking-tight text-[#0A0A0A]">
+              AquaSense
+            </h1>
+            <p className="mt-1 text-xs text-[#525866]">
+              Select a role to enter
+            </p>
           </div>
 
-          {/* Tonal Segmented Role Tabs */}
-          <nav
-            aria-label="AquaSense Role Workspaces"
-            className="flex flex-wrap items-center gap-1 rounded-full bg-[#F1F5F9] p-1"
-          >
-            {ROLE_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+            {VIEW_CARDS.map((card) => {
+              const Icon = card.icon;
+              const isBusy = loadingTab === card.id;
               return (
                 <button
-                  key={tab.id}
+                  key={card.id}
                   type="button"
-                  onClick={() => onTabChange(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                    isActive
-                      ? "bg-[#005C7A] text-[#FFFFFF]"
-                      : "text-[#3E4C5E] hover:bg-[#FFFFFF]/80 hover:text-[#0B131E]"
-                  }`}
+                  disabled={loadingTab !== null}
+                  onClick={() => void handleSelectViewCard(card)}
+                  className="group flex flex-col items-start rounded-2xl border border-[#E3E7EB]/90 bg-[#FFFFFF]/95 p-5 text-left shadow-sm backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#006689] cursor-pointer disabled:opacity-60"
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">
-                    {isHi ? tab.labelHi : tab.labelEn}
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#E3F3FC] text-[#006689] transition-colors group-hover:bg-[#006689] group-hover:text-[#FFFFFF]">
+                    <Icon className="h-4 w-4" />
                   </span>
-                  <span className="md:hidden">
-                    {isHi ? tab.shortHi : tab.shortEn}
+                  <span className="mt-4 text-sm font-semibold text-[#0A0A0A]">
+                    {isBusy ? "Opening..." : card.title}
+                  </span>
+                  <span className="mt-1 text-xs text-[#525866]">
+                    {card.subtitle}
                   </span>
                 </button>
               );
             })}
-          </nav>
+          </div>
 
-          {/* Active Session Control (shown only when signed in) */}
-          {session && (
-            <div className="flex items-center gap-2 rounded-full bg-[#F1F5F9] py-1 pl-3.5 pr-1.5">
-              <div className="text-right leading-tight">
-                <p className="text-xs font-semibold text-[#0B131E]">
-                  {session.user.fullName}
-                </p>
-                <p className="text-[10px] font-medium text-[#534D70]">
-                  {translateRole(session.user.role, language)}
-                </p>
-              </div>
+          {loginError && (
+            <p className="mx-auto mt-4 max-w-md rounded-lg bg-[#FDE8E6] px-3.5 py-2 text-center text-xs font-medium text-[#7F1D1D]">
+              {loginError}
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F7F8F8] text-[#0A0A0A]">
+      <header className="sticky top-0 z-30 border-b border-[#E3E7EB] bg-[#FFFFFF]">
+        <div className="mx-auto flex h-14 w-full max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-8">
+          <button
+            type="button"
+            onClick={onOpenLogin}
+            className="flex items-center gap-2 text-left cursor-pointer"
+          >
+            <img
+              src="/aquasense-logo.svg"
+              alt="AquaSense"
+              className="h-6 w-6 shrink-0 object-contain"
+            />
+            <span className="font-display text-sm font-semibold tracking-tight text-[#0A0A0A]">
+              AquaSense
+            </span>
+          </button>
+
+          {visibleTabs.length > 0 && (
+            <nav
+              aria-label="Workspaces"
+              className="flex items-center gap-1 overflow-x-auto"
+            >
+              {visibleTabs.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => onTabChange(tab.id)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-[#E3F3FC] text-[#001E2B]"
+                        : "text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A]"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+
+          <div className="relative flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onOpenLogin}
+              className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer"
+            >
+              Switch View
+            </button>
+
+            {session && (
               <button
                 type="button"
                 onClick={() => void onLogout()}
-                title={isHi ? "लॉग आउट" : "Sign out"}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#FFFFFF] text-[#3E4C5E] hover:bg-[#FDD2CE] hover:text-[#410002] transition-colors cursor-pointer"
+                title="Sign out"
+                aria-label="Sign out"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A] transition-colors cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
-            </div>
-          )}
-        </div>
+            )}
 
-        {/* Live Demo Simulator Bar */}
-        <div className="bg-[#F7F9FB]">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#001E2B]">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#CFEAFC] text-[#005C7A]">
-                <Activity className="h-3.5 w-3.5" />
-              </span>
-              <span>
-                {isHi ? "लाइव परिदृश्य सिम्युलेटर" : "Live Scenario Simulator"}
-              </span>
-              <span className="hidden text-[11px] font-normal text-[#3E4C5E] sm:inline">
-                {isHi
-                  ? "लाइव पाइपलाइन में रीयल-टाइम टेलीमेट्री भेजें"
-                  : "Inject real-time telemetry into the live pipeline"}
-              </span>
-            </div>
+            <button
+              type="button"
+              onClick={() => setDemoMenuOpen((o) => !o)}
+              title="Demo scenarios"
+              aria-label="Demo scenarios"
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-md transition-colors cursor-pointer ${
+                demoMenuOpen
+                  ? "bg-[#E3F3FC] text-[#001E2B]"
+                  : "text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A]"
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+            </button>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              {DEMO_SCENARIOS.map((sc) => {
-                const Icon = sc.icon;
-                const isBusy = triggeringScenario === sc.id;
-                return (
+            {demoMenuOpen && (
+              <div className="absolute right-0 top-10 z-40 w-44 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-1 shadow-sm">
+                <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#525866]">
+                  Simulate
+                </p>
+                {DEMO_SCENARIOS.map((sc) => (
                   <button
                     key={sc.id}
                     type="button"
                     disabled={triggeringScenario !== null}
                     onClick={() => void handleTriggerScenario(sc.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-full bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#0B131E] transition-colors cursor-pointer disabled:opacity-50 ${sc.accentClass}`}
+                    className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    <Icon
-                      className={`h-3.5 w-3.5 ${isBusy ? "animate-spin" : ""}`}
-                    />
-                    {isBusy
-                      ? isHi
-                        ? "चल रहा है..."
-                        : "Running..."
-                      : isHi
-                        ? sc.labelHi
-                        : sc.labelEn}
+                    <span>
+                      {triggeringScenario === sc.id ? "Running..." : sc.label}
+                    </span>
                   </button>
-                );
-              })}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </header>
 
-      {/* Main Content Container */}
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-        {/* Scenario Trigger Toast */}
+      <main className="mx-auto w-full max-w-[1600px] px-5 py-6 sm:px-8">
         {scenarioNotice && (
-          <div
-            className={`mb-5 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm ${
-              scenarioNotice.type === "success"
-                ? "bg-[#CFEAFC] text-[#001E2B]"
-                : "bg-[#FDD2CE] text-[#410002]"
-            }`}
-          >
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="h-4 w-4 shrink-0" />
-              <span className="font-medium">{scenarioNotice.text}</span>
-            </div>
+          <div className="mb-4 flex items-center justify-between rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#0A0A0A]">
+            <span>{scenarioNotice}</span>
             <button
               type="button"
               onClick={() => setScenarioNotice(null)}
-              className="rounded-full px-2.5 py-0.5 text-xs font-semibold hover:bg-black/5 cursor-pointer"
+              className="text-[#525866] hover:text-[#0A0A0A] cursor-pointer"
             >
-              {isHi ? "बंद करें" : "Dismiss"}
+              Dismiss
             </button>
           </div>
         )}
 
-        {/* 1-Click Demo Role Login Banner when needed */}
-        {needsAuth && (!session || isRoleMismatch) && (
-          <section className="mb-6 rounded-3xl bg-[#FFFFFF] p-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-              <div className="space-y-1">
-                <h2 className="text-lg font-bold text-[#0B131E]">
-                  {isRoleMismatch
-                    ? isHi
-                      ? `${activeTabLabel} के लिए भूमिका बदलें`
-                      : `Switch role for ${activeTabLabel}`
-                    : isHi
-                      ? `${activeTabLabel} एक्सेस करने के लिए साइन इन करें`
-                      : `Sign in to access ${activeTabLabel}`}
-                </h2>
-                <p className="text-sm text-[#3E4C5E]">
-                  {isHi ? (
-                    <>
-                      1-क्लिक डेमो खाते का उपयोग करें (पासवर्ड{" "}
-                      <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-xs font-semibold text-[#001E2B]">
-                        aquasense123
-                      </code>
-                      ) या अपने स्टेशन खाते से साइन इन करें।
-                    </>
-                  ) : (
-                    <>
-                      Use a 1-click demo credential (password{" "}
-                      <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 text-xs font-semibold text-[#001E2B]">
-                        aquasense123
-                      </code>
-                      ) or sign in with your station account.
-                    </>
-                  )}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowManualLogin((prev) => !prev)}
-                className="self-start rounded-full bg-[#F1F5F9] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#CFEAFC] hover:text-[#001E2B] transition-colors cursor-pointer lg:self-center"
-              >
-                {showManualLogin
-                  ? isHi
-                    ? "मैनुअल लॉगिन छुपाएँ"
-                    : "Hide Manual Login"
-                  : isHi
-                    ? "ईमेल से लॉगिन"
-                    : "Manual Email Login"}
-              </button>
-            </div>
-
-            {/* Demo Quick-Login Cards */}
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {DEMO_ACCOUNTS.map((acct) => {
-                const isRecommended = acct.tab === activeTab;
-                const isBusy = loggingInEmail === acct.email;
-                return (
-                  <button
-                    key={acct.email}
-                    type="button"
-                    disabled={loggingInEmail !== null}
-                    onClick={() => void handleQuickLogin(acct.email, acct.tab)}
-                    className={`flex flex-col items-start rounded-2xl p-4 text-left transition-colors cursor-pointer disabled:opacity-60 ${
-                      isRecommended
-                        ? "bg-[#CFEAFC] text-[#001E2B]"
-                        : "bg-[#F1F5F9] hover:bg-[#F1F5F9]"
-                    }`}
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="text-sm font-bold text-[#0B131E]">
-                        {isHi ? translateRole(acct.role, "HI") : acct.label}
-                      </span>
-                      {isRecommended && (
-                        <span className="rounded-full bg-[#005C7A] px-2 py-0.5 text-[10px] font-semibold text-[#FFFFFF]">
-                          {isHi ? "अनुशंसित" : "Recommended"}
-                        </span>
-                      )}
-                    </div>
-                    <span className="mt-1 text-xs font-medium text-[#005C7A]">
-                      {isBusy
-                        ? isHi
-                          ? "साइन इन हो रहा है..."
-                          : "Signing in..."
-                        : acct.email}
-                    </span>
-                    <span className="mt-1.5 text-[11px] leading-snug text-[#3E4C5E]">
-                      {acct.description}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {showManualLogin && (
-              <form
-                onSubmit={(e) => void handleManualLogin(e)}
-                className="mt-4 flex flex-wrap items-end gap-3 rounded-2xl bg-[#F1F5F9] p-4"
-              >
-                <div className="min-w-[200px] flex-1">
-                  <label className="mb-1 block text-xs font-semibold text-[#3E4C5E]">
-                    {isHi ? "ईमेल" : "Email"}
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={manualEmail}
-                    onChange={(e) => setManualEmail(e.target.value)}
-                    placeholder="operator@aquasense.in"
-                    className="w-full rounded-full bg-[#FFFFFF] px-4 py-2 text-sm text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
-                  />
-                </div>
-                <div className="min-w-[180px] flex-1">
-                  <label className="mb-1 block text-xs font-semibold text-[#3E4C5E]">
-                    {isHi ? "पासवर्ड" : "Password"}
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    value={manualPassword}
-                    onChange={(e) => setManualPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-full bg-[#FFFFFF] px-4 py-2 text-sm text-[#0B131E] outline-none focus:bg-[#FFFFFF]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={loggingInEmail !== null}
-                  className="rounded-full bg-[#005C7A] px-6 py-2 text-sm font-semibold text-[#FFFFFF] hover:bg-[#00465E] transition-colors cursor-pointer disabled:opacity-60"
-                >
-                  {isHi ? "साइन इन" : "Sign In"}
-                </button>
-              </form>
-            )}
-
-            {loginError && (
-              <p className="mt-3 rounded-xl bg-[#FDD2CE] px-3.5 py-2 text-xs font-semibold text-[#410002]">
-                {loginError}
-              </p>
-            )}
-          </section>
-        )}
-
-        {/* Active Workspace Content */}
-        {(!needsAuth || (session && !isRoleMismatch)) && children}
+        {children}
       </main>
     </div>
   );

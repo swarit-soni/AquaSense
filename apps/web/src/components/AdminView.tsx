@@ -1,16 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  Bell,
-  CheckCircle2,
-  Cpu,
-  Radio,
-  RefreshCw,
-  School,
-  Settings,
-  Wrench,
-} from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
+import type { PrioritySiteType, WaterSourceType } from "@/lib/enums";
 import {
   apiFetch,
   formatLabel,
@@ -24,6 +16,84 @@ interface AdminViewProps {
   token: string;
   refreshTick: number;
 }
+
+const ROLE_ROUTING_RULES = [
+  {
+    name: "Plant & Supply Operator",
+    rule: "Primary SMS + Push for assigned stations",
+    sla: "T+0 min",
+  },
+  {
+    name: "Lab Technician",
+    rule: "Confirmatory queue for High Risk alerts",
+    sla: "On Request",
+  },
+  {
+    name: "Water Manager",
+    rule: "Escalation if unacknowledged >30m or Priority Site",
+    sla: "T+30 min",
+  },
+];
+
+const SOURCE_TYPES: WaterSourceType[] = [
+  "WTP_OUTLET",
+  "RIVER",
+  "BOREWELL",
+  "OVERHEAD_TANK",
+  "HANDPUMP",
+  "LAKE_RESERVOIR",
+];
+
+const PRIORITY_TYPES: PrioritySiteType[] = [
+  "NONE",
+  "SCHOOL",
+  "ANGANWADI",
+  "HOSPITAL",
+  "COMMUNITY_CENTER",
+];
+
+const DEFAULT_BIS_LIMITS = [
+  {
+    parameterCode: "PH",
+    unit: "pH",
+    bisAcceptableMin: 6.5,
+    bisAcceptableMax: 8.5,
+    bisPermissibleMax: 8.5,
+    physicalMin: 0,
+    physicalMax: 14,
+    flatlineWindowCount: 4,
+  },
+  {
+    parameterCode: "TURBIDITY",
+    unit: "NTU",
+    bisAcceptableMin: 0,
+    bisAcceptableMax: 1.0,
+    bisPermissibleMax: 5.0,
+    physicalMin: 0,
+    physicalMax: 1000,
+    flatlineWindowCount: 4,
+  },
+  {
+    parameterCode: "DISSOLVED_OXYGEN",
+    unit: "mg/L",
+    bisAcceptableMin: 5.0,
+    bisAcceptableMax: 14.0,
+    bisPermissibleMax: 14.0,
+    physicalMin: 0,
+    physicalMax: 20,
+    flatlineWindowCount: 4,
+  },
+  {
+    parameterCode: "TEMPERATURE",
+    unit: "°C",
+    bisAcceptableMin: 5,
+    bisAcceptableMax: 35,
+    bisPermissibleMax: 40,
+    physicalMin: 0,
+    physicalMax: 60,
+    flatlineWindowCount: 4,
+  },
+];
 
 export function AdminView({ token, refreshTick }: AdminViewProps) {
   const [stations, setStations] = useState<AdminStationDto[]>([]);
@@ -41,6 +111,18 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
     text: string;
   } | null>(null);
 
+  // FR 11: Register Station form
+  const [showRegisterForm, setShowRegisterForm] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const [stationCode, setStationCode] = useState("");
+  const [stationName, setStationName] = useState("");
+  const [district, setDistrict] = useState("Pune");
+  const [blockOrUlb, setBlockOrUlb] = useState("Haveli");
+  const [villageOrWard, setVillageOrWard] = useState("");
+  const [sourceType, setSourceType] = useState<WaterSourceType>("WTP_OUTLET");
+  const [prioritySiteType, setPrioritySiteType] =
+    useState<PrioritySiteType>("NONE");
+
   const fetchAdminData = useCallback(async () => {
     setLoading(true);
     try {
@@ -57,7 +139,10 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
         ),
         apiFetch<
           | NotificationHistoryDto[]
-          | { notifications?: NotificationHistoryDto[]; history?: NotificationHistoryDto[] }
+          | {
+              notifications?: NotificationHistoryDto[];
+              history?: NotificationHistoryDto[];
+            }
         >("/api/v1/notifications/history", {}, token),
       ]);
 
@@ -75,10 +160,7 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
     } catch (err) {
       setFeedback({
         type: "error",
-        text:
-          err instanceof Error
-            ? err.message
-            : "Failed to load System Admin telemetry & maintenance feeds",
+        text: err instanceof Error ? err.message : "Failed to load admin data",
       });
     } finally {
       setLoading(false);
@@ -89,13 +171,59 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
     void fetchAdminData();
   }, [fetchAdminData, refreshTick]);
 
+  async function handleRegisterStation(e: React.FormEvent) {
+    e.preventDefault();
+    if (!stationCode.trim() || !stationName.trim() || !villageOrWard.trim())
+      return;
+    setRegistering(true);
+    setFeedback(null);
+    try {
+      await apiFetch(
+        "/api/v1/stations",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            stationCode: stationCode.trim().toUpperCase(),
+            name: stationName.trim(),
+            district: district.trim(),
+            blockOrUlb: blockOrUlb.trim(),
+            villageOrWard: villageOrWard.trim(),
+            latitude: 18.5204,
+            longitude: 73.8567,
+            sourceType,
+            isPrioritySite: prioritySiteType !== "NONE",
+            prioritySiteType,
+            expectedReportingIntervalMinutes: 15,
+            parameterLimits: DEFAULT_BIS_LIMITS,
+          }),
+        },
+        token,
+      );
+      setStationCode("");
+      setStationName("");
+      setVillageOrWard("");
+      setPrioritySiteType("NONE");
+      setShowRegisterForm(false);
+      setFeedback({ type: "success", text: "Station registered." });
+      await fetchAdminData();
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text:
+          err instanceof Error ? err.message : "Failed to register station",
+      });
+    } finally {
+      setRegistering(false);
+    }
+  }
+
   async function handleResolveFault(faultId: string) {
     setResolvingId(faultId);
     setFeedback(null);
     try {
       const note =
         resolutionNotes[faultId]?.trim() ||
-        "Field technician recalibrated sensor probe and verified live telemetry packets.";
+        "Field technician recalibrated probe and verified telemetry.";
       await apiFetch(
         `/api/v1/hardware-faults/${faultId}/resolve`,
         {
@@ -104,18 +232,12 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
         },
         token,
       );
-      setFeedback({
-        type: "success",
-        text: "Hardware maintenance fault marked as RESOLVED.",
-      });
+      setFeedback({ type: "success", text: "Hardware fault resolved." });
       await fetchAdminData();
     } catch (err) {
       setFeedback({
         type: "error",
-        text:
-          err instanceof Error
-            ? err.message
-            : "Failed to resolve hardware fault",
+        text: err instanceof Error ? err.message : "Failed to resolve fault",
       });
     } finally {
       setResolvingId(null);
@@ -125,293 +247,325 @@ export function AdminView({ token, refreshTick }: AdminViewProps) {
   const openFaultCount = faults.filter((f) => f.status === "OPEN").length;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-[#FFFFFF] px-6 py-5">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C2E8FF] px-3 py-1 text-xs font-semibold text-[#001E2B]">
-            <Settings className="h-3.5 w-3.5" />
-            State / District Nodal System Admin
-          </span>
-          <h1 className="mt-1.5 text-xl font-bold text-[#0B131E]">
-            WQMS Registry, Isolated Hardware Faults & Dispatch Audit
-          </h1>
+    <div className="space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-base font-semibold text-[#0A0A0A]">
+          System Administration
+        </h1>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowRegisterForm((s) => !s)}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#006689] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {showRegisterForm ? "Cancel" : "Register Station"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void fetchAdminData()}
+            title="Refresh"
+            aria-label="Refresh"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A] transition-colors cursor-pointer"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+            />
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={() => void fetchAdminData()}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-4 py-2 text-xs font-semibold text-[#0B131E] hover:bg-[#C2E8FF] transition-colors cursor-pointer"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh Admin Console
-        </button>
-      </section>
+      </div>
 
       {feedback && (
         <div
-          className={`flex items-center justify-between rounded-2xl px-4 py-3 text-xs font-semibold ${
+          className={`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-xs font-medium ${
             feedback.type === "success"
-              ? "bg-[#D8F3E5] text-[#0D4A2B]"
-              : "bg-[#FFDAD6] text-[#410002]"
+              ? "bg-[#E7F6EE] text-[#0D4A2B]"
+              : "bg-[#FDE8E6] text-[#7F1D1D]"
           }`}
         >
           <span>{feedback.text}</span>
           <button
             type="button"
             onClick={() => setFeedback(null)}
-            className="rounded-full px-2 py-0.5 hover:bg-black/5 cursor-pointer"
+            className="text-xs underline cursor-pointer"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Isolated Hardware Maintenance Faults Panel */}
-      <section className="rounded-3xl bg-[#FFFFFF] p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#E2E8F0] text-[#334155]">
-              <Wrench className="h-5 w-5" />
-            </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-bold text-[#0B131E]">
-                  Hardware Maintenance Faults
-                </h2>
-                <span className="rounded-full bg-[#E6DEFF] px-3 py-0.5 text-[11px] font-bold text-[#1C1736]">
-                  Isolated from Water Contamination Alerts
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-[#3E4C5E]">
-                Flatlined probes, invalid physical sensor readings, and offline
-                gateways are quarantined here so they never trigger false
-                contamination alarms.
-              </p>
-            </div>
+      {/* FR 11: Register Station Form (tucked until clicked) */}
+      {showRegisterForm && (
+        <form
+          onSubmit={(e) => void handleRegisterStation(e)}
+          className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 space-y-3"
+        >
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
+            Register WQMS Station (BIS IS 10500 Defaults)
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <input
+              type="text"
+              required
+              value={stationCode}
+              onChange={(e) => setStationCode(e.target.value)}
+              placeholder="Code (e.g. WQMS-PNQ-09)"
+              className="rounded-lg border border-[#E3E7EB] px-3 py-2 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
+            />
+            <input
+              type="text"
+              required
+              value={stationName}
+              onChange={(e) => setStationName(e.target.value)}
+              placeholder="Station Name"
+              className="rounded-lg border border-[#E3E7EB] px-3 py-2 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
+            />
+            <input
+              type="text"
+              required
+              value={villageOrWard}
+              onChange={(e) => setVillageOrWard(e.target.value)}
+              placeholder="Village / Ward"
+              className="rounded-lg border border-[#E3E7EB] px-3 py-2 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
+            />
+            <input
+              type="text"
+              required
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              placeholder="District"
+              className="rounded-lg border border-[#E3E7EB] px-3 py-2 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
+            />
+            <select
+              value={sourceType}
+              onChange={(e) => setSourceType(e.target.value as WaterSourceType)}
+              className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
+            >
+              {SOURCE_TYPES.map((st) => (
+                <option key={st} value={st}>
+                  {formatLabel(st)}
+                </option>
+              ))}
+            </select>
+            <select
+              value={prioritySiteType}
+              onChange={(e) =>
+                setPrioritySiteType(e.target.value as PrioritySiteType)
+              }
+              className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-2 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
+            >
+              {PRIORITY_TYPES.map((pt) => (
+                <option key={pt} value={pt}>
+                  {pt === "NONE" ? "Standard Site" : `Priority: ${formatLabel(pt)}`}
+                </option>
+              ))}
+            </select>
           </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={registering}
+              className="rounded-lg bg-[#006689] px-4 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] cursor-pointer disabled:opacity-50"
+            >
+              {registering ? "Registering..." : "Save Station"}
+            </button>
+          </div>
+        </form>
+      )}
 
-          <span className="rounded-full bg-[#E2E8F0] px-3 py-1 text-xs font-bold text-[#334155] tabular-telemetry">
-            {openFaultCount} Open Fault{openFaultCount === 1 ? "" : "s"}
+      {/* Primary: WQMS Station Registry (FR 11) */}
+      <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
+          WQMS Stations ({stations.length})
+        </h2>
+
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-[#E3E7EB] text-[11px] font-medium text-[#525866]">
+                <th className="pb-2.5 pr-4">Station</th>
+                <th className="pb-2.5 pr-4">Source</th>
+                <th className="pb-2.5 pr-4">Priority</th>
+                <th className="pb-2.5 pr-4">BIS IS 10500</th>
+                <th className="pb-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E3E7EB]">
+              {stations.map((st) => (
+                <tr key={st.stationId} className="hover:bg-[#F7F8F8]">
+                  <td className="py-3 pr-4">
+                    <p className="font-medium text-[#0A0A0A]">{st.name}</p>
+                    <p className="font-mono text-[11px] text-[#525866]">
+                      {st.stationCode} · {st.villageOrWard}, {st.district}
+                    </p>
+                  </td>
+                  <td className="py-3 pr-4 text-[#525866]">
+                    {formatLabel(st.sourceType)}
+                  </td>
+                  <td className="py-3 pr-4">
+                    {st.isPrioritySite ? (
+                      <span className="rounded-md bg-[#E3F3FC] px-2 py-0.5 text-[11px] font-medium text-[#001E2B]">
+                        {formatLabel(st.prioritySiteType)}
+                      </span>
+                    ) : (
+                      <span className="text-[#525866]">Standard</span>
+                    )}
+                  </td>
+                  <td className="py-3 pr-4 font-mono text-[11px] text-[#525866]">
+                    pH 6.5–8.5 · NTU ≤1.0 · DO ≥5.0
+                  </td>
+                  <td className="py-3">
+                    <span
+                      className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                        st.operationalStatus === "ACTIVE"
+                          ? "bg-[#E7F6EE] text-[#0D4A2B]"
+                          : "bg-[#EEF2F6] text-[#334155]"
+                      }`}
+                    >
+                      {formatLabel(st.operationalStatus)}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Primary: Isolated Hardware Maintenance Notices (FR 12) */}
+      <section className="rounded-xl border border-[#CBD5E1] bg-[#FFFFFF] p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#334155]">
+            Hardware Maintenance ({openFaultCount} Open)
+          </h2>
+          <span className="text-[11px] text-[#525866]">
+            Isolated from contamination alerts
           </span>
         </div>
 
-        {faults.length === 0 ? (
-          <div className="mt-4 rounded-2xl bg-[#F1F5F9] p-6 text-center text-xs text-[#3E4C5E]">
-            <CheckCircle2 className="mx-auto mb-1.5 h-6 w-6 text-[#1B7F4C]" />
-            All automated WQMS sensors and gateways are operating nominally.
-            Click <strong>Flatlined Probe</strong> in the simulator bar above to
-            verify hardware fault isolation.
-          </div>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {faults.map((fault) => (
+        <div className="mt-3 space-y-2.5">
+          {faults.length === 0 ? (
+            <p className="py-3 text-xs text-[#525866]">
+              No hardware or probe faults detected.
+            </p>
+          ) : (
+            faults.map((fault) => (
               <div
                 key={fault.faultId}
-                className="rounded-2xl bg-[#F1F5F9] p-4"
+                className="rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] p-3.5 text-xs"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold text-[#006689] tabular-telemetry">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono font-semibold text-[#0A0A0A]">
                         {fault.stationCode}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#E2E8F0] px-2.5 py-0.5 text-[11px] font-bold text-[#334155]">
-                        <Cpu className="h-3 w-3" />
+                      <span className="rounded bg-[#EEF2F6] px-1.5 py-0.5 text-[11px] font-medium text-[#334155]">
                         {formatLabel(fault.faultType)}
                       </span>
-                      {fault.affectedParameter && (
-                        <span className="rounded-full bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#3E4C5E]">
-                          Probe: {formatLabel(fault.affectedParameter)}
-                        </span>
-                      )}
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                          fault.status === "OPEN"
+                            ? "bg-[#FEF6DC] text-[#78350F]"
+                            : "bg-[#E7F6EE] text-[#0D4A2B]"
+                        }`}
+                      >
+                        {fault.status}
+                      </span>
                     </div>
-                    <p className="mt-1.5 text-xs text-[#0B131E]">
+                    <p className="mt-1 text-[#525866]">
                       {fault.diagnosticSummary}
                     </p>
-                    <p className="mt-1 text-[11px] text-[#3E4C5E] tabular-telemetry">
-                      Detected {formatRelativeTime(fault.detectedAt)} • Notice:{" "}
-                      {formatLabel(fault.noticeDeliveryStatus)}
+                    <p className="mt-1 text-[11px] text-[#525866] tabular-telemetry">
+                      {formatRelativeTime(fault.detectedAt)}
                     </p>
                   </div>
 
-                  <span
-                    className={`rounded-full px-3 py-1 text-[11px] font-bold ${
-                      fault.status === "OPEN"
-                        ? "bg-[#FEF3C7] text-[#78350F]"
-                        : "bg-[#D8F3E5] text-[#0D4A2B]"
-                    }`}
-                  >
-                    {fault.status}
-                  </span>
-                </div>
-
-                {fault.status === "OPEN" && (
-                  <div className="mt-3 flex flex-wrap items-center gap-2 pt-3">
-                    <input
-                      type="text"
-                      value={resolutionNotes[fault.faultId] ?? ""}
-                      onChange={(e) =>
-                        setResolutionNotes((prev) => ({
-                          ...prev,
-                          [fault.faultId]: e.target.value,
-                        }))
-                      }
-                      placeholder="Maintenance resolution note (e.g., Replaced turbidity probe)..."
-                      className="flex-1 rounded-full bg-[#FFFFFF] px-3.5 py-1.5 text-xs text-[#0B131E] outline-none"
-                    />
+                  {fault.status === "OPEN" && (
                     <button
                       type="button"
                       disabled={resolvingId !== null}
                       onClick={() => void handleResolveFault(fault.faultId)}
-                      className="rounded-full bg-[#006689] px-4 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer disabled:opacity-50"
+                      className="shrink-0 rounded-lg border border-[#CBD5E1] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] hover:bg-[#EEF2F6] transition-colors cursor-pointer disabled:opacity-50"
                     >
                       {resolvingId === fault.faultId
                         ? "Resolving..."
-                        : "Resolve Fault"}
+                        : "Resolve"}
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
 
-                {fault.status === "RESOLVED" && fault.resolutionNote && (
-                  <p className="mt-2 rounded-xl bg-[#D8F3E5]/60 px-3 py-1.5 text-xs text-[#0D4A2B]">
-                    <strong>Resolved:</strong> {fault.resolutionNote}
-                  </p>
+                {fault.status === "OPEN" && (
+                  <input
+                    type="text"
+                    value={resolutionNotes[fault.faultId] ?? ""}
+                    onChange={(e) =>
+                      setResolutionNotes((prev) => ({
+                        ...prev,
+                        [fault.faultId]: e.target.value,
+                      }))
+                    }
+                    placeholder="Calibration note (optional)..."
+                    className="mt-2.5 w-full rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
+                  />
                 )}
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+
+      {/* Secondary: Alert Routing & Dispatch History (FR 13, collapsible) */}
+      <details className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
+        <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wider text-[#525866]">
+          Alert Routing & Dispatches ({notifications.length})
+        </summary>
+        <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="divide-y divide-[#E3E7EB]">
+            {ROLE_ROUTING_RULES.map((r) => (
+              <div
+                key={r.name}
+                className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0 text-xs"
+              >
+                <div>
+                  <p className="font-medium text-[#0A0A0A]">{r.name}</p>
+                  <p className="text-[#525866]">{r.rule}</p>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] font-medium text-[#006689]">
+                  {r.sla}
+                </span>
               </div>
             ))}
           </div>
-        )}
-      </section>
 
-      {/* Split: WQMS Station Registry + Notification Dispatch History */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Station Registry Table */}
-        <section className="rounded-3xl bg-[#FFFFFF] p-6 lg:col-span-7">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Radio className="h-4 w-4 text-[#006689]" />
-              <h2 className="text-base font-bold text-[#0B131E]">
-                Registered WQMS Stations & BIS IS 10500 Network
-              </h2>
-            </div>
-            <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
-              {stations.length} stations
-            </span>
-          </div>
-
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="text-[11px] uppercase tracking-wider text-[#3E4C5E]">
-                  <th className="pb-2.5 pr-3">Code / Name</th>
-                  <th className="pb-2.5 pr-3">Source</th>
-                  <th className="pb-2.5 pr-3">Status</th>
-                  <th className="pb-2.5">Last Seen</th>
-                </tr>
-              </thead>
-              <tbody className="divide-[#DFE3E7]">
-                {stations.map((st) => (
-                  <tr key={st.stationId} className="hover:bg-[#F1F5F9]">
-                    <td className="py-3 pr-3">
-                      <div className="font-bold text-[#0B131E]">{st.name}</div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#3E4C5E]">
-                        <span className="font-semibold text-[#006689] tabular-telemetry">
-                          {st.stationCode}
-                        </span>
-                        <span>
-                          • {st.villageOrWard}, {st.district}
-                        </span>
-                        {st.isPrioritySite && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-[#E6DEFF] px-2 py-0.5 text-[10px] font-bold text-[#1C1736]">
-                            <School className="h-2.5 w-2.5" />
-                            {formatLabel(st.prioritySiteType)}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="py-3 pr-3 text-[#3E4C5E]">
-                      {formatLabel(st.sourceType)}
-                    </td>
-                    <td className="py-3 pr-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                          st.operationalStatus === "ACTIVE"
-                            ? "bg-[#D8F3E5] text-[#0D4A2B]"
-                            : "bg-[#FEF3C7] text-[#78350F]"
-                        }`}
-                      >
-                        {st.operationalStatus}
-                      </span>
-                    </td>
-                    <td className="py-3 text-[#3E4C5E] tabular-telemetry">
-                      {formatRelativeTime(st.lastSeenAt)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        {/* Notification Dispatch History Feed */}
-        <section className="rounded-3xl bg-[#FFFFFF] p-6 lg:col-span-5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4 text-[#605A7D]" />
-              <h2 className="text-base font-bold text-[#0B131E]">
-                Notification Dispatch History
-              </h2>
-            </div>
-            <span className="rounded-full bg-[#F1F5F9] px-2.5 py-0.5 text-xs font-semibold text-[#3E4C5E] tabular-telemetry">
-              {notifications.length}
-            </span>
-          </div>
-
-          <div className="mt-4 max-h-[420px] space-y-2.5 overflow-y-auto pr-1">
+          <div className="max-h-[180px] divide-y divide-[#E3E7EB] overflow-y-auto">
             {notifications.length === 0 ? (
-              <p className="rounded-2xl bg-[#F1F5F9] p-4 text-xs text-[#3E4C5E]">
-                No alerts or maintenance notices dispatched yet.
+              <p className="py-2 text-xs text-[#525866]">
+                No notifications dispatched.
               </p>
             ) : (
-              notifications.map((n) => {
-                const badgeClass =
-                  n.noticeType === "HARDWARE_MAINTENANCE"
-                    ? "bg-[#E2E8F0] text-[#334155]"
-                    : n.noticeType === "MANAGER_ESCALATION"
-                      ? "bg-[#FFDAD6] text-[#410002]"
-                      : "bg-[#FFEDD5] text-[#7C2D12]";
-                return (
-                  <div
-                    key={n.notificationId}
-                    className="rounded-2xl bg-[#F1F5F9] p-3.5"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${badgeClass}`}
-                      >
-                        {formatLabel(n.noticeType)}
-                      </span>
-                      <span className="rounded-full bg-[#D8F3E5] px-2 py-0.5 text-[10px] font-bold text-[#0D4A2B]">
-                        {formatLabel(n.overallStatus)} ({n.deliveredCount})
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-xs font-bold text-[#0B131E]">
+              notifications.slice(0, 6).map((n) => (
+                <div
+                  key={n.notificationId}
+                  className="flex items-start justify-between gap-2 py-2 first:pt-0 last:pb-0 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-[#0A0A0A]">
                       {n.subject}
                     </p>
-                    <p className="mt-1 line-clamp-2 text-[11px] text-[#3E4C5E]">
-                      {n.messageBody}
-                    </p>
-                    <p className="mt-1.5 text-[10px] text-[#3E4C5E] tabular-telemetry">
-                      {formatRelativeTime(n.createdAt)}
+                    <p className="text-[11px] text-[#525866]">
+                      {formatLabel(n.noticeType)} · {n.deliveredCount} delivered
                     </p>
                   </div>
-                );
-              })
+                  <span className="shrink-0 text-[11px] text-[#525866] tabular-telemetry">
+                    {formatRelativeTime(n.createdAt)}
+                  </span>
+                </div>
+              ))
             )}
           </div>
-        </section>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }

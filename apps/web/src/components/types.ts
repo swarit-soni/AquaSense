@@ -120,7 +120,7 @@ export interface PublicStationCardDto {
   confidenceBand: PublicConfidenceBand | null;
   predictedTimeToBreachMinutes: number | null;
   projectedBreachParameter: WaterParameter | null;
-  summaryLanguage: "EN" | "HI" | string;
+  summaryLanguage: "EN" | "HI" | "MR" | string;
   isFallbackLanguage?: boolean;
   localizedSummary: string | null;
   lastUpdatedAt: string | null;
@@ -153,6 +153,32 @@ export interface PublicRiskSummaryDto {
   evaluatedAt: string;
 }
 
+export interface PublicParameterTrendSeriesDto {
+  parameterCode: WaterParameter;
+  unit: string;
+  bisAcceptableMin: number | null;
+  bisAcceptableMax: number | null;
+  bisPermissibleMax: number | null;
+  points: Array<{
+    recordedAt: string;
+    value: number;
+    bisComplianceStatus: BisComplianceStatus;
+  }>;
+}
+
+export interface PublicStationTrendsDto {
+  stationId: string;
+  fromTimestamp: string;
+  toTimestamp: string;
+  parameterSeries: PublicParameterTrendSeriesDto[];
+  riskTimeline: Array<{
+    evaluatedAt: string;
+    riskLevel: RiskLevel;
+    riskScore: number;
+    trendDirection: TrendDirection;
+  }>;
+}
+
 export interface PublicStationOverviewDto {
   stationId: string;
   stationCode: string;
@@ -172,6 +198,7 @@ export interface PublicStationOverviewDto {
   latestReadings: PublicParameterReadingDto[];
   lastValidatedAt: string | null;
   riskPrediction: PublicRiskSummaryDto | null;
+  trends?: PublicStationTrendsDto;
   degradedSources?: string[];
   asOfTimestamp?: string;
 }
@@ -535,47 +562,53 @@ export function getSafetyBannerStyle(banner: PublicSafetyBanner): {
   accent: string;
   labelEn: string;
   labelHi: string;
+  labelMr: string;
 } {
   switch (banner) {
     case "SAFE":
       return {
-        bg: "bg-[#D8F3E5]",
+        bg: "bg-[#E7F6EE]",
         fg: "text-[#0D4A2B]",
         accent: "bg-[#1B7F4C]",
         labelEn: "Safe to Drink",
         labelHi: "पीने के लिए सुरक्षित",
+        labelMr: "पिण्यासाठी सुरक्षित",
       };
     case "CAUTION_ELEVATED_RISK":
       return {
-        bg: "bg-[#FEF3C7]",
+        bg: "bg-[#FEF6DC]",
         fg: "text-[#78350F]",
         accent: "bg-[#B45309]",
-        labelEn: "Watch / Elevated Risk",
-        labelHi: "सतर्कता / बढ़ा जोखिम",
+        labelEn: "Elevated Risk",
+        labelHi: "बढ़ा जोखिम",
+        labelMr: "वाढलेला धोका",
       };
     case "ADVISORY_AI_PREDICTED":
       return {
-        bg: "bg-[#FFEDD5]",
+        bg: "bg-[#FFF0E3]",
         fg: "text-[#7C2D12]",
         accent: "bg-[#C2410C]",
         labelEn: "AI-Predicted Advisory",
         labelHi: "एआई-पूर्वानुमानित सलाह",
+        labelMr: "एआय-अंदाजित सूचना",
       };
     case "CONFIRMED_CONTAMINATION":
       return {
-        bg: "bg-[#FFDAD6]",
-        fg: "text-[#410002]",
+        bg: "bg-[#FDE8E6]",
+        fg: "text-[#7F1D1D]",
         accent: "bg-[#BA1A1A]",
         labelEn: "Lab-Confirmed Contamination",
         labelHi: "प्रयोगशाला-पुष्ट संदूषण",
+        labelMr: "प्रयोगशाळा-पुष्ट दूषितता",
       };
     default:
       return {
-        bg: "bg-[#E2E8F0]",
+        bg: "bg-[#EEF2F6]",
         fg: "text-[#334155]",
         accent: "bg-[#475569]",
         labelEn: "Data Unavailable",
         labelHi: "डेटा उपलब्ध नहीं",
+        labelMr: "डेटा उपलब्ध नाही",
       };
   }
 }
@@ -587,14 +620,14 @@ export function getRiskLevelStyle(level?: RiskLevel | null): {
 } {
   switch (level) {
     case "CRITICAL":
-      return { bg: "bg-[#FFDAD6]", fg: "text-[#410002]", dot: "bg-[#BA1A1A]" };
+      return { bg: "bg-[#FDE8E6]", fg: "text-[#7F1D1D]", dot: "bg-[#BA1A1A]" };
     case "HIGH":
-      return { bg: "bg-[#FFEDD5]", fg: "text-[#7C2D12]", dot: "bg-[#C2410C]" };
+      return { bg: "bg-[#FFF0E3]", fg: "text-[#7C2D12]", dot: "bg-[#C2410C]" };
     case "MODERATE":
-      return { bg: "bg-[#FEF3C7]", fg: "text-[#78350F]", dot: "bg-[#B45309]" };
+      return { bg: "bg-[#FEF6DC]", fg: "text-[#78350F]", dot: "bg-[#B45309]" };
     case "LOW":
-      return { bg: "bg-[#D8F3E5]", fg: "text-[#0D4A2B]", dot: "bg-[#1B7F4C]" };
+      return { bg: "bg-[#E7F6EE]", fg: "text-[#0D4A2B]", dot: "bg-[#1B7F4C]" };
     default:
-      return { bg: "bg-[#F0F4F7]", fg: "text-[#44474E]", dot: "bg-[#94A3B8]" };
+      return { bg: "bg-[#F2F4F6]", fg: "text-[#525866]", dot: "bg-[#94A3B8]" };
   }
 }

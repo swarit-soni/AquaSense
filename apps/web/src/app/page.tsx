@@ -7,23 +7,36 @@ import { AppShell } from "@/components/AppShell";
 import { LabQueueView } from "@/components/LabQueueView";
 import { OperatorView } from "@/components/OperatorView";
 import { PublicPortalView } from "@/components/PublicPortalView";
-import type { UiLanguage } from "@/components/i18n";
 import {
   apiFetch,
   type ActiveRoleTab,
   type AuthSession,
-  type DemoScenario,
 } from "@/components/types";
+import type { UserRole } from "@/lib/enums";
 
 const SESSION_STORAGE_KEY = "aquasense_session_v1";
+
+function getDefaultTabForRole(role: UserRole): ActiveRoleTab {
+  switch (role) {
+    case "PLANT_OPERATOR":
+      return "OPERATOR";
+    case "LAB_TECHNICIAN":
+      return "LAB";
+    case "WATER_MANAGER":
+      return "ANALYTICS";
+    case "SYSTEM_ADMIN":
+      return "ADMIN";
+    default:
+      return "PUBLIC";
+  }
+}
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<ActiveRoleTab>("PUBLIC");
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [showLogin, setShowLogin] = useState(true);
   const [refreshTick, setRefreshTick] = useState(0);
-  const [language, setLanguage] = useState<UiLanguage>("EN");
 
-  // Restore demo session from sessionStorage if present
   useEffect(() => {
     try {
       const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
@@ -31,6 +44,8 @@ export default function HomePage() {
         const parsed = JSON.parse(raw) as AuthSession;
         if (parsed?.sessionToken && parsed?.user) {
           setSession(parsed);
+          setActiveTab(getDefaultTabForRole(parsed.user.role));
+          setShowLogin(false);
         }
       }
     } catch {
@@ -43,6 +58,7 @@ export default function HomePage() {
     targetTab?: ActiveRoleTab,
   ) {
     setSession(newSession);
+    setShowLogin(false);
     try {
       window.sessionStorage.setItem(
         SESSION_STORAGE_KEY,
@@ -51,15 +67,19 @@ export default function HomePage() {
     } catch {
       // Ignore storage errors
     }
-    if (targetTab) {
-      setActiveTab(targetTab);
-    }
+    setActiveTab(targetTab ?? getDefaultTabForRole(newSession.user.role));
     setRefreshTick((t) => t + 1);
+  }
+
+  function handleEnterPublic() {
+    setActiveTab("PUBLIC");
+    setShowLogin(false);
   }
 
   async function handleLogout() {
     const token = session?.sessionToken;
     setSession(null);
+    setShowLogin(true);
     try {
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
@@ -75,26 +95,23 @@ export default function HomePage() {
     setActiveTab("PUBLIC");
   }
 
-  function handleScenarioTriggered(_scenario: DemoScenario, _message: string) {
-    setRefreshTick((t) => t + 1);
-  }
-
   return (
     <AppShell
       activeTab={activeTab}
-      onTabChange={setActiveTab}
+      onTabChange={(tab) => {
+        setShowLogin(false);
+        setActiveTab(tab);
+      }}
       session={session}
-      language={language}
+      showLogin={showLogin}
+      onOpenLogin={() => setShowLogin(true)}
+      onEnterPublic={handleEnterPublic}
       onLoginSuccess={handleLoginSuccess}
       onLogout={handleLogout}
-      onScenarioTriggered={handleScenarioTriggered}
+      onScenarioTriggered={() => setRefreshTick((t) => t + 1)}
     >
       {activeTab === "PUBLIC" && (
-        <PublicPortalView
-          refreshTick={refreshTick}
-          language={language}
-          onLanguageChange={setLanguage}
-        />
+        <PublicPortalView refreshTick={refreshTick} />
       )}
       {activeTab === "OPERATOR" && session && (
         <OperatorView token={session.sessionToken} refreshTick={refreshTick} />
