@@ -138,7 +138,7 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-[#F7F8F8] text-[#0A0A0A]">
       <header className="sticky top-0 z-30 border-b border-[#E3E7EB] bg-[#FFFFFF]">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 w-full max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-8">
           <button
             type="button"
             onClick={() => onTabChange("PUBLIC")}
@@ -233,7 +233,7 @@ export function AppShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-[1600px] px-5 py-6 sm:px-8">
         {scenarioNotice && (
           <div className="mb-4 flex items-center justify-between rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3.5 py-2 text-xs text-[#0A0A0A]">
             <span>{scenarioNotice}</span>
