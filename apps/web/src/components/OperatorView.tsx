@@ -17,6 +17,7 @@ import {
 interface OperatorViewProps {
   token: string;
   refreshTick: number;
+  section?: string;
 }
 
 const ACTION_CATEGORIES: Array<{
@@ -84,7 +85,11 @@ function getTelemetryStatus(reading?: PublicParameterReadingDto): {
   }
 }
 
-export function OperatorView({ token, refreshTick }: OperatorViewProps) {
+export function OperatorView({
+  token,
+  refreshTick,
+  section = "home",
+}: OperatorViewProps) {
   const [incidents, setIncidents] = useState<IncidentDto[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<IncidentDto | null>(null);
@@ -417,7 +422,8 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
         </div>
       )}
 
-      {/* Live Telemetry Strip (Core + Additional Parameters) */}
+      {/* Live Telemetry Strip (shown in Home & Parameters) */}
+      {(section === "home" || section === "parameters") && (
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {CORE_TELEMETRY_META.map((meta) => {
           const reading = readingsByCode.get(meta.code);
@@ -496,8 +502,10 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
           );
         })}
       </section>
+      )}
 
-      {/* Main Split: Alerts Queue (4) + Active Alert Detail (8) */}
+      {/* Main Split: Alerts Queue (4) + Active Alert Detail (8) (shown in Home & Alerts) */}
+      {(section === "home" || section === "alerts") && (
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Alerts List */}
         <aside className="lg:col-span-4">
@@ -865,6 +873,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

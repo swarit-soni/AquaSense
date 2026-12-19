@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, MoreHorizontal, Search, X } from "lucide-react";
+import { ArrowLeft, ExternalLink, MoreHorizontal, Search, X } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -24,6 +24,7 @@ import {
   translateVerificationBadge,
   type PublicLanguage,
 } from "./public-i18n";
+import { StationMap, type MapStationMarker } from "./StationMap";
 import {
   apiFetch,
   getSafetyBannerStyle,
@@ -36,6 +37,8 @@ import {
 
 interface PublicPortalViewProps {
   refreshTick: number;
+  section?: string;
+  onSectionChange?: (section: string) => void;
 }
 
 type TrendRange = "6H" | "12H" | "24H";
@@ -105,7 +108,11 @@ function ParameterMetric({
   );
 }
 
-export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
+export function PublicPortalView({
+  refreshTick,
+  section = "home",
+  onSectionChange,
+}: PublicPortalViewProps) {
   const [language, setLanguage] = useState<PublicLanguage>("EN");
   const [trendRange, setTrendRange] = useState<TrendRange>("24H");
   const [selectedParam, setSelectedParam] = useState<WaterParameter>("TURBIDITY");
@@ -115,6 +122,12 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
 
   const [stations, setStations] = useState<PublicStationCardDto[]>([]);
   const [selectedStationId, setSelectedStationId] = useState<string | null>(
+    null,
+  );
+  const [mapSelectedStationId, setMapSelectedStationId] = useState<
+    string | null
+  >(null);
+  const [pastDataStationId, setPastDataStationId] = useState<string | null>(
     null,
   );
 
@@ -174,6 +187,14 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
       setSelectedStationId((prev) =>
         prev && stationList.some((s) => s.stationId === prev) ? prev : null,
       );
+      setMapSelectedStationId((prev) =>
+        prev && stationList.some((s) => s.stationId === prev) ? prev : null,
+      );
+      setPastDataStationId((prev) =>
+        prev && stationList.some((s) => s.stationId === prev)
+          ? prev
+          : (stationList[0]?.stationId ?? null),
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load station data",
@@ -190,9 +211,16 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     return () => clearTimeout(timer);
   }, [fetchStationsAndAdvisories, refreshTick]);
 
-  // Fetch station overview + real time-series trends for the selected range
+  // Fetch station overview + real time-series trends for whichever station is active in Home or Past Data
+  const activeOverviewStationId =
+    section === "past-data"
+      ? pastDataStationId
+      : section === "home"
+        ? selectedStationId
+        : null;
+
   useEffect(() => {
-    if (!selectedStationId) {
+    if (!activeOverviewStationId) {
       setSelectedOverview(null);
       return;
     }
@@ -210,7 +238,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     });
 
     apiFetch<PublicStationOverviewDto>(
-      `/api/v1/public/stations/${selectedStationId}?${params.toString()}`,
+      `/api/v1/public/stations/${activeOverviewStationId}?${params.toString()}`,
     )
       .then((detail) => {
         if (!cancelled) {
@@ -233,7 +261,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [selectedStationId, language, trendRange, refreshTick]);
+  }, [activeOverviewStationId, language, trendRange, refreshTick]);
 
   async function handleDownload(
     datasetType: "VALIDATED_MEASUREMENTS" | "RESOLVED_ADVISORIES",
@@ -252,8 +280,9 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
         body: JSON.stringify({
           datasetType,
           format,
-          ...(datasetType === "VALIDATED_MEASUREMENTS" && selectedStationId
-            ? { stationId: selectedStationId }
+          ...(datasetType === "VALIDATED_MEASUREMENTS" &&
+          activeOverviewStationId
+            ? { stationId: activeOverviewStationId }
             : {}),
         }),
       });
@@ -332,6 +361,503 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
       ))}
     </div>
   );
+
+  // -------------------------------------------------------------------------
+  // Non-Home Sidebar Sections: Map (Google Maps), Past Data, Predictions, Recommendations
+  // -------------------------------------------------------------------------
+  if (section === "map") {
+    const activeMapStation =
+      stations.find((s) => s.stationId === mapSelectedStationId) ?? null;
+    const mapLoc = activeMapStation
+      ? translateStationMeta(
+          activeMapStation.stationCode,
+          activeMapStation.name,
+          activeMapStation.villageOrWard,
+          activeMapStation.district,
+          language,
+        )
+      : null;
+
+    const mapMarkers: MapStationMarker[] = stations
+      .filter(
+        (st) =>
+          typeof st.latitude === "number" && typeof st.longitude === "number",
+      )
+      .map((st) => {
+        const banner = getSafetyBannerStyle(st.safetyBanner);
+        const loc = translateStationMeta(
+          st.stationCode,
+          st.name,
+          st.villageOrWard,
+          st.district,
+          language,
+        );
+        return {
+          stationId: st.stationId,
+          stationCode: st.stationCode,
+          name: loc.name,
+          subtitle: `${loc.villageOrWard}, ${loc.district}`,
+          latitude: st.latitude as number,
+          longitude: st.longitude as number,
+          safetyBanner: st.safetyBanner,
+          statusLabel:
+            language === "MR"
+              ? banner.labelMr
+              : language === "HI"
+                ? banner.labelHi
+                : banner.labelEn,
+        };
+      });
+
+    const googleMapsExternalUrl =
+      activeMapStation &&
+      typeof activeMapStation.latitude === "number" &&
+      typeof activeMapStation.longitude === "number"
+        ? `https://www.google.com/maps/search/?api=1&query=${activeMapStation.latitude},${activeMapStation.longitude}`
+        : null;
+
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base font-semibold text-[#0A0A0A]">
+              {mapLoc ? mapLoc.name : `Stations (${stations.length})`}
+            </h1>
+            {googleMapsExternalUrl && (
+              <a
+                href={googleMapsExternalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-md border border-[#E3E7EB] bg-[#FFFFFF] px-2.5 py-1 text-xs font-medium text-[#006689] hover:bg-[#E3F3FC]/50 transition-colors"
+              >
+                Open in Google Maps
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+          </div>
+          {languageToggle}
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {/* Station List */}
+          <aside className="lg:col-span-4">
+            <div className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] divide-y divide-[#E3E7EB]">
+              {stations.map((st) => {
+                const isSelected = st.stationId === activeMapStation?.stationId;
+                const banner = getSafetyBannerStyle(st.safetyBanner);
+                const loc = translateStationMeta(
+                  st.stationCode,
+                  st.name,
+                  st.villageOrWard,
+                  st.district,
+                  language,
+                );
+                return (
+                  <button
+                    key={st.stationId}
+                    type="button"
+                    onClick={() => setMapSelectedStationId(st.stationId)}
+                    className={`flex w-full items-start justify-between gap-3 p-3.5 text-left transition-colors cursor-pointer first:rounded-t-xl last:rounded-b-xl ${
+                      isSelected ? "bg-[#E3F3FC]/60" : "hover:bg-[#F7F8F8]"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`h-2 w-2 shrink-0 rounded-full ${banner.accent}`}
+                        />
+                        <p className="truncate text-xs font-semibold text-[#0A0A0A]">
+                          {loc.name}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 truncate pl-4 text-[11px] text-[#525866]">
+                        {loc.villageOrWard}, {loc.district}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] text-[#525866]">
+                      {st.latitude?.toFixed(2) ?? "—"},{" "}
+                      {st.longitude?.toFixed(2) ?? "—"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+
+          {/* Interactive Multi-Station Google Map */}
+          <div className="space-y-3 lg:col-span-8">
+            <StationMap
+              stations={mapMarkers}
+              selectedStationId={mapSelectedStationId}
+              onSelectStation={(id) => setMapSelectedStationId(id)}
+              language={language}
+            />
+
+            {activeMapStation && mapLoc && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] px-4 py-3 text-xs">
+                <div>
+                  <span className="font-semibold text-[#0A0A0A]">
+                    {mapLoc.name}
+                  </span>
+                  <span className="text-[#525866]">
+                    {" "}
+                    · {activeMapStation.stationCode}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedStationId(activeMapStation.stationId);
+                    onSectionChange?.("home");
+                  }}
+                  className="rounded-lg bg-[#006689] px-3 py-1.5 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer"
+                >
+                  View Readings
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (section === "past-data") {
+    return (
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-base font-semibold text-[#0A0A0A]">
+              {copy.historicalTrend}
+            </h1>
+            {stations.length > 0 && (
+              <select
+                value={pastDataStationId ?? ""}
+                onChange={(e) => setPastDataStationId(e.target.value)}
+                className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#0A0A0A] outline-none focus:border-[#006689]"
+              >
+                {stations.map((st) => {
+                  const loc = translateStationMeta(
+                    st.stationCode,
+                    st.name,
+                    st.villageOrWard,
+                    st.district,
+                    language,
+                  );
+                  return (
+                    <option key={st.stationId} value={st.stationId}>
+                      {loc.name}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            {languageToggle}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setExportMenuOpen((o) => !o)}
+                title={copy.downloadCsv}
+                aria-label={copy.downloadCsv}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A] cursor-pointer"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </button>
+              {exportMenuOpen && (
+                <div className="absolute right-0 top-10 z-20 w-52 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-1 shadow-sm">
+                  <button
+                    type="button"
+                    disabled={downloadingKey !== null}
+                    onClick={() =>
+                      void handleDownload("VALIDATED_MEASUREMENTS", "CSV")
+                    }
+                    className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
+                  >
+                    {copy.downloadCsv}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={downloadingKey !== null}
+                    onClick={() =>
+                      void handleDownload("RESOLVED_ADVISORIES", "JSON")
+                    }
+                    className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
+                  >
+                    {copy.downloadJson}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {(selectedOverview?.latestReadings ?? []).map((r) => (
+                <button
+                  key={r.parameterCode}
+                  type="button"
+                  onClick={() => setSelectedParam(r.parameterCode)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    selectedParam === r.parameterCode
+                      ? "bg-[#E3F3FC] text-[#001E2B]"
+                      : "bg-[#F7F8F8] text-[#525866] hover:text-[#0A0A0A]"
+                  }`}
+                >
+                  {translateParameter(r.parameterCode, language)}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex rounded-md border border-[#E3E7EB] p-0.5">
+              {(["6H", "12H", "24H"] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  onClick={() => setTrendRange(r)}
+                  className={`rounded px-2.5 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+                    trendRange === r
+                      ? "bg-[#006689] text-[#FFFFFF]"
+                      : "text-[#525866]"
+                  }`}
+                >
+                  {copy.ranges[r]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="h-[280px]">
+            {trendChartData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart
+                  data={trendChartData}
+                  margin={{ top: 8, right: 12, left: -16, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#E3E7EB"
+                  />
+                  <XAxis
+                    dataKey="time"
+                    tick={{ fontSize: 11, fill: "#525866" }}
+                    axisLine={false}
+                    tickLine={false}
+                    minTickGap={24}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 11, fill: "#525866" }}
+                    axisLine={false}
+                    tickLine={false}
+                    domain={["auto", "auto"]}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: "8px",
+                      border: "1px solid #E3E7EB",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="value"
+                    stroke="#006689"
+                    strokeWidth={2}
+                    dot={{ r: 2.5, fill: "#006689" }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-[#525866]">
+                {copy.noTrendData}
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (section === "predictions") {
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-base font-semibold text-[#0A0A0A]">
+            {copy.riskPrediction.replace(":", "")}
+          </h1>
+          {languageToggle}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {stations.map((st) => {
+            const banner = getSafetyBannerStyle(st.safetyBanner);
+            const loc = translateStationMeta(
+              st.stationCode,
+              st.name,
+              st.villageOrWard,
+              st.district,
+              language,
+            );
+            return (
+              <button
+                key={st.stationId}
+                type="button"
+                onClick={() => {
+                  setSelectedStationId(st.stationId);
+                  onSectionChange?.("home");
+                }}
+                className="flex flex-col justify-between rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 text-left hover:border-[#006689] transition-colors cursor-pointer"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${banner.bg} ${banner.fg}`}
+                    >
+                      {st.riskLevel
+                        ? translateRiskLevel(st.riskLevel, language)
+                        : language === "MR"
+                          ? banner.labelMr
+                          : language === "HI"
+                            ? banner.labelHi
+                            : banner.labelEn}
+                    </span>
+                    <span className="text-[11px] text-[#525866]">
+                      {st.trendDirection
+                        ? translateTrend(st.trendDirection, language)
+                        : "—"}
+                    </span>
+                  </div>
+                  <h2 className="mt-3 text-sm font-semibold text-[#0A0A0A]">
+                    {loc.name}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#525866]">
+                    {loc.villageOrWard}, {loc.district}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-[#E3E7EB] pt-3 text-[11px]">
+                  <span className="text-[#525866]">
+                    {st.verificationStatus === "LAB_CONFIRMED"
+                      ? copy.labConfirmed
+                      : copy.aiPredicted}
+                  </span>
+                  {st.predictedTimeToBreachMinutes !== null && (
+                    <span className="font-medium text-[#C2410C] tabular-telemetry">
+                      {copy.breachIn} {st.predictedTimeToBreachMinutes}{" "}
+                      {copy.minUnit}
+                    </span>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (section === "recommendations") {
+    return (
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-base font-semibold text-[#0A0A0A]">
+            Recommendations & Advisories
+          </h1>
+          {languageToggle}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {stations.map((st) => {
+            const banner = getSafetyBannerStyle(st.safetyBanner);
+            const loc = translateStationMeta(
+              st.stationCode,
+              st.name,
+              st.villageOrWard,
+              st.district,
+              language,
+            );
+            const guidance = translatePublicGuidance({
+              rawGuidance:
+                st.localizedSummary ||
+                `Water safety status at ${st.stationCode}.`,
+              stationCode: st.stationCode,
+              safetyBanner: st.safetyBanner,
+              trendDirection: st.trendDirection,
+              lang: language,
+            });
+            return (
+              <div
+                key={st.stationId}
+                className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold text-[#0A0A0A]">
+                    {loc.name}
+                  </h2>
+                  <span
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${banner.bg} ${banner.fg}`}
+                  >
+                    {language === "MR"
+                      ? banner.labelMr
+                      : language === "HI"
+                        ? banner.labelHi
+                        : banner.labelEn}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#525866]">
+                  {guidance}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-6">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
+            {copy.resolvedAdvisories} ({advisories.length})
+          </h2>
+          <div className="mt-3 divide-y divide-[#E3E7EB]">
+            {advisories.length === 0 ? (
+              <p className="py-2 text-xs text-[#525866]">{copy.noAdvisories}</p>
+            ) : (
+              advisories.map((adv) => {
+                const advStation = translateStationMeta(
+                  adv.stationCode,
+                  adv.stationName,
+                  "",
+                  "",
+                  language,
+                );
+                return (
+                  <div
+                    key={adv.advisoryId}
+                    className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[#0A0A0A]">
+                        {advStation.name}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#525866]">
+                        {adv.publicAdvisorySummary}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-[11px] text-[#525866] tabular-telemetry">
+                      {formatLocalizedRelativeTime(adv.resolvedAt, language)}
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   // -------------------------------------------------------------------------
   // 1. Grid View (No station selected — big GitHub-style search pill on top)

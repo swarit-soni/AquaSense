@@ -14,6 +14,7 @@ import {
 interface LabQueueViewProps {
   token: string;
   refreshTick: number;
+  section?: string;
 }
 
 interface ParameterRow {
@@ -60,7 +61,11 @@ const DEFAULT_BIS_ROWS: ParameterRow[] = [
   },
 ];
 
-export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
+export function LabQueueView({
+  token,
+  refreshTick,
+  section = "home",
+}: LabQueueViewProps) {
   const [queue, setQueue] = useState<LabQueueItemDto[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -242,7 +247,8 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Prioritized Queue */}
-        <aside className="lg:col-span-5">
+        {(section === "home" || section === "queue") && (
+        <aside className={section === "queue" ? "lg:col-span-12" : "lg:col-span-5"}>
           <div className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] divide-y divide-[#E3E7EB]">
             {loading && queue.length === 0 ? (
               <p className="p-4 text-xs text-[#525866]">Loading queue...</p>
@@ -300,9 +306,11 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
             )}
           </div>
         </aside>
+        )}
 
         {/* Formal BIS IS 10500 Outcome Form */}
-        <section className="lg:col-span-7">
+        {(section === "home" || section === "outcome") && (
+        <section className={section === "outcome" ? "lg:col-span-12" : "lg:col-span-7"}>
           {selectedRequest ? (
             <div className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E3E7EB] pb-4">
@@ -417,6 +425,7 @@ export function LabQueueView({ token, refreshTick }: LabQueueViewProps) {
             </div>
           )}
         </section>
+        )}
       </div>
     </div>
   );

@@ -33,6 +33,7 @@ function getDefaultTabForRole(role: UserRole): ActiveRoleTab {
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<ActiveRoleTab>("PUBLIC");
+  const [activeSection, setActiveSection] = useState<string>("home");
   const [session, setSession] = useState<AuthSession | null>(null);
   const [showLogin, setShowLogin] = useState(true);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -45,6 +46,7 @@ export default function HomePage() {
         if (parsed?.sessionToken && parsed?.user) {
           setSession(parsed);
           setActiveTab(getDefaultTabForRole(parsed.user.role));
+          setActiveSection("home");
           setShowLogin(false);
         }
       }
@@ -68,11 +70,13 @@ export default function HomePage() {
       // Ignore storage errors
     }
     setActiveTab(targetTab ?? getDefaultTabForRole(newSession.user.role));
+    setActiveSection("home");
     setRefreshTick((t) => t + 1);
   }
 
   function handleEnterPublic() {
     setActiveTab("PUBLIC");
+    setActiveSection("home");
     setShowLogin(false);
   }
 
@@ -93,15 +97,14 @@ export default function HomePage() {
       }
     }
     setActiveTab("PUBLIC");
+    setActiveSection("home");
   }
 
   return (
     <AppShell
       activeTab={activeTab}
-      onTabChange={(tab) => {
-        setShowLogin(false);
-        setActiveTab(tab);
-      }}
+      activeSection={activeSection}
+      onSectionChange={setActiveSection}
       session={session}
       showLogin={showLogin}
       onOpenLogin={() => setShowLogin(true)}
@@ -111,19 +114,39 @@ export default function HomePage() {
       onScenarioTriggered={() => setRefreshTick((t) => t + 1)}
     >
       {activeTab === "PUBLIC" && (
-        <PublicPortalView refreshTick={refreshTick} />
+        <PublicPortalView
+          refreshTick={refreshTick}
+          section={activeSection}
+          onSectionChange={setActiveSection}
+        />
       )}
       {activeTab === "OPERATOR" && session && (
-        <OperatorView token={session.sessionToken} refreshTick={refreshTick} />
+        <OperatorView
+          token={session.sessionToken}
+          refreshTick={refreshTick}
+          section={activeSection}
+        />
       )}
       {activeTab === "LAB" && session && (
-        <LabQueueView token={session.sessionToken} refreshTick={refreshTick} />
+        <LabQueueView
+          token={session.sessionToken}
+          refreshTick={refreshTick}
+          section={activeSection}
+        />
       )}
       {activeTab === "ANALYTICS" && session && (
-        <AnalyticsView token={session.sessionToken} refreshTick={refreshTick} />
+        <AnalyticsView
+          token={session.sessionToken}
+          refreshTick={refreshTick}
+          section={activeSection}
+        />
       )}
       {activeTab === "ADMIN" && session && (
-        <AdminView token={session.sessionToken} refreshTick={refreshTick} />
+        <AdminView
+          token={session.sessionToken}
+          refreshTick={refreshTick}
+          section={activeSection}
+        />
       )}
     </AppShell>
   );
