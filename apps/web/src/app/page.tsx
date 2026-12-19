@@ -125,6 +125,7 @@ export default function HomePage() {
           token={session.sessionToken}
           refreshTick={refreshTick}
           section={activeSection}
+          onSectionChange={setActiveSection}
         />
       )}
       {activeTab === "LAB" && session && (
@@ -132,6 +133,7 @@ export default function HomePage() {
           token={session.sessionToken}
           refreshTick={refreshTick}
           section={activeSection}
+          onSectionChange={setActiveSection}
         />
       )}
       {activeTab === "ANALYTICS" && session && (
@@ -139,6 +141,7 @@ export default function HomePage() {
           token={session.sessionToken}
           refreshTick={refreshTick}
           section={activeSection}
+          onSectionChange={setActiveSection}
         />
       )}
       {activeTab === "ADMIN" && session && (
@@ -146,6 +149,7 @@ export default function HomePage() {
           token={session.sessionToken}
           refreshTick={refreshTick}
           section={activeSection}
+          onSectionChange={setActiveSection}
         />
       )}
     </AppShell>
