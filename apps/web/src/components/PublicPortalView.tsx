@@ -113,6 +113,11 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
   const [priorityOnly, setPriorityOnly] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const [stations, setStations] = useState<PublicStationCardDto[]>([]);
+  const [selectedStationId, setSelectedStationId] = useState<string | null>(
+    null,
+  );
+
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (
@@ -128,11 +133,6 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [selectedStationId]);
-
-  const [stations, setStations] = useState<PublicStationCardDto[]>([]);
-  const [selectedStationId, setSelectedStationId] = useState<string | null>(
-    null,
-  );
   const [selectedOverview, setSelectedOverview] =
     useState<PublicStationOverviewDto | null>(null);
   const [advisories, setAdvisories] = useState<PublicResolvedAdvisoryDto[]>([]);
