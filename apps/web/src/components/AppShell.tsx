@@ -174,7 +174,7 @@ export function AppShell({
     session !== null &&
     activeTabMeta?.requiredRole !== undefined &&
     session.user.role !== activeTabMeta.requiredRole &&
-    session.user.role !== "SYSTEM_ADMIN";
+    !(session.user.role === "SYSTEM_ADMIN" && activeTab !== "LAB");
 
   async function handleQuickLogin(email: string, targetTab?: ActiveRoleTab) {
     setLoggingInEmail(email);
@@ -716,7 +716,7 @@ export function AppShell({
         <main className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6 lg:px-8">
           {scenarioToast}
           {authBanner}
-          {(!needsAuth || session) && children}
+          {(!needsAuth || (session && !isRoleMismatch)) && children}
         </main>
       </div>
     </div>
