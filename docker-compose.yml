@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aquasense-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aquasense}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aquasense}
+      POSTGRES_DB: ${POSTGRES_DB:-aquasense}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - aquasense_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aquasense} -d ${POSTGRES_DB:-aquasense}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: aquasense-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  intelligence:
+    build:
+      context: ./services/intelligence
+      dockerfile: Dockerfile
+    container_name: aquasense-intelligence
+    environment:
+      WEB_API_URL: ${WEB_API_URL:-http://web:3000}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-internal-secret}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ports:
+      - "${INTELLIGENCE_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: aquasense-web
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://aquasense:aquasense@postgres:5432/aquasense}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      INTELLIGENCE_API_URL: ${INTELLIGENCE_API_URL:-http://intelligence:8000}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:-dev-internal-secret}
+      NODE_ENV: ${NODE_ENV:-development}
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      intelligence:
+        condition: service_healthy
+
+volumes:
+  aquasense_pgdata:
