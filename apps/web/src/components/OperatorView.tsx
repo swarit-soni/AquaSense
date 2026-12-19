@@ -778,60 +778,62 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                   </form>
                 )}
 
-                {/* Deep Analysis (when available) */}
+                {/* Deep Analysis (collapsible) */}
                 {activeIncident.deepAnalysisEnrichment && (
-                  <div className="border-t border-[#E3E7EB] pt-4 space-y-2.5">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
+                  <details className="border-t border-[#E3E7EB] pt-3">
+                    <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wider text-[#525866]">
                       Root Cause Analysis
-                    </p>
-                    <p className="text-xs leading-relaxed text-[#0A0A0A]">
-                      {
-                        activeIncident.deepAnalysisEnrichment
-                          .enrichedExplanation
-                      }
-                    </p>
-                    {activeIncident.deepAnalysisEnrichment.rootCauseHypotheses
-                      .length > 0 && (
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        {activeIncident.deepAnalysisEnrichment.rootCauseHypotheses.map(
-                          (hyp) => {
-                            const pct = Math.round(
-                              hyp.likelihoodScore <= 1
-                                ? hyp.likelihoodScore * 100
-                                : hyp.likelihoodScore,
-                            );
-                            return (
-                              <div
-                                key={hyp.hypothesisCode}
-                                className="rounded-lg bg-[#F7F8F8] p-3 text-xs"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="font-semibold text-[#0A0A0A]">
-                                    {formatLabel(hyp.hypothesisCode)}
-                                  </span>
-                                  <span className="font-mono text-[11px] text-[#525866] tabular-telemetry">
-                                    {pct}%
-                                  </span>
+                    </summary>
+                    <div className="mt-2.5 space-y-2.5">
+                      <p className="text-xs leading-relaxed text-[#0A0A0A]">
+                        {
+                          activeIncident.deepAnalysisEnrichment
+                            .enrichedExplanation
+                        }
+                      </p>
+                      {activeIncident.deepAnalysisEnrichment.rootCauseHypotheses
+                        .length > 0 && (
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {activeIncident.deepAnalysisEnrichment.rootCauseHypotheses.map(
+                            (hyp) => {
+                              const pct = Math.round(
+                                hyp.likelihoodScore <= 1
+                                  ? hyp.likelihoodScore * 100
+                                  : hyp.likelihoodScore,
+                              );
+                              return (
+                                <div
+                                  key={hyp.hypothesisCode}
+                                  className="rounded-lg bg-[#F7F8F8] p-3 text-xs"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-semibold text-[#0A0A0A]">
+                                      {formatLabel(hyp.hypothesisCode)}
+                                    </span>
+                                    <span className="font-mono text-[11px] text-[#525866] tabular-telemetry">
+                                      {pct}%
+                                    </span>
+                                  </div>
+                                  <p className="mt-1 text-[#525866]">
+                                    {hyp.description}
+                                  </p>
                                 </div>
-                                <p className="mt-1 text-[#525866]">
-                                  {hyp.description}
-                                </p>
-                              </div>
-                            );
-                          },
-                        )}
-                      </div>
-                    )}
-                  </div>
+                              );
+                            },
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </details>
                 )}
 
-                {/* Logged Treatment Actions */}
+                {/* Logged Treatment Actions (collapsible) */}
                 {activeIncident.treatmentActions &&
                   activeIncident.treatmentActions.length > 0 && (
-                    <div className="border-t border-[#E3E7EB] pt-4">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
-                        Logged Actions
-                      </h3>
+                    <details className="border-t border-[#E3E7EB] pt-3">
+                      <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wider text-[#525866]">
+                        Logged Actions ({activeIncident.treatmentActions.length})
+                      </summary>
                       <div className="mt-2.5 divide-y divide-[#E3E7EB]">
                         {activeIncident.treatmentActions.map((act) => (
                           <div
@@ -852,7 +854,7 @@ export function OperatorView({ token, refreshTick }: OperatorViewProps) {
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </details>
                   )}
               </section>
             </>

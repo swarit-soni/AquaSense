@@ -78,6 +78,7 @@ export default function HomePage() {
       session={session}
       onLoginSuccess={handleLoginSuccess}
       onLogout={handleLogout}
+      onScenarioTriggered={() => setRefreshTick((t) => t + 1)}
     >
       {activeTab === "PUBLIC" && (
         <PublicPortalView refreshTick={refreshTick} />

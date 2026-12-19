@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { MoreHorizontal, Search } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -16,6 +16,7 @@ import {
   formatLabel,
   formatRelativeTime,
   getSafetyBannerStyle,
+  triggerFileDownload,
   type PublicParameterReadingDto,
   type PublicResolvedAdvisoryDto,
   type PublicStationCardDto,
@@ -148,6 +149,8 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
 
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const fetchStationsAndAdvisories = useCallback(async () => {
@@ -224,6 +227,47 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
       cancelled = true;
     };
   }, [selectedStationId, language, refreshTick]);
+
+  async function handleDownload(
+    datasetType: "VALIDATED_MEASUREMENTS" | "RESOLVED_ADVISORIES",
+    format: "CSV" | "JSON",
+  ) {
+    const key = `${datasetType}-${format}`;
+    setDownloadingKey(key);
+    try {
+      const artifact = await apiFetch<{
+        fileName?: string;
+        contentPayload?: string;
+        payloadContent?: string;
+        data?: unknown;
+      }>("/api/v1/public/download", {
+        method: "POST",
+        body: JSON.stringify({
+          datasetType,
+          format,
+          ...(datasetType === "VALIDATED_MEASUREMENTS" && selectedStationId
+            ? { stationId: selectedStationId }
+            : {}),
+        }),
+      });
+
+      const content =
+        artifact.contentPayload ??
+        artifact.payloadContent ??
+        JSON.stringify(artifact.data ?? artifact, null, 2);
+      const fileName =
+        artifact.fileName ??
+        `aquasense-${datasetType.toLowerCase()}.${format.toLowerCase()}`;
+      triggerFileDownload(content, fileName, format);
+      setExportMenuOpen(false);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to download dataset",
+      );
+    } finally {
+      setDownloadingKey(null);
+    }
+  }
 
   const visibleStations = priorityOnly
     ? stations.filter((s) => s.isPrioritySite)
@@ -365,7 +409,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex flex-wrap items-center gap-2">
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ${activeBannerStyle.bg} ${activeBannerStyle.fg}`}
                     >
@@ -388,6 +432,41 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                       {selectedOverview.verificationBadgeLabel ||
                         (isLabConfirmed ? copy.labConfirmed : copy.aiPredicted)}
                     </span>
+
+                    <button
+                      type="button"
+                      onClick={() => setExportMenuOpen((o) => !o)}
+                      title="Download data"
+                      aria-label="Download data"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#525866] hover:bg-[#F2F4F6] hover:text-[#0A0A0A] transition-colors cursor-pointer"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </button>
+
+                    {exportMenuOpen && (
+                      <div className="absolute right-0 top-9 z-20 w-48 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-1 shadow-sm">
+                        <button
+                          type="button"
+                          disabled={downloadingKey !== null}
+                          onClick={() =>
+                            void handleDownload("VALIDATED_MEASUREMENTS", "CSV")
+                          }
+                          className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
+                        >
+                          Download Measurements (CSV)
+                        </button>
+                        <button
+                          type="button"
+                          disabled={downloadingKey !== null}
+                          onClick={() =>
+                            void handleDownload("RESOLVED_ADVISORIES", "JSON")
+                          }
+                          className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
+                        >
+                          Download Advisories (JSON)
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -518,11 +597,14 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
             </div>
           </section>
 
-          {/* Resolved Public Advisories */}
-          <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#525866]">
-              {copy.resolvedAdvisories}
-            </h2>
+          {/* Resolved Public Advisories (collapsible) */}
+          <details
+            open={advisories.length > 0}
+            className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-5"
+          >
+            <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wider text-[#525866]">
+              {copy.resolvedAdvisories} ({advisories.length})
+            </summary>
 
             <div className="mt-3 divide-y divide-[#E3E7EB]">
               {advisories.length === 0 ? (
@@ -550,7 +632,7 @@ export function PublicPortalView({ refreshTick }: PublicPortalViewProps) {
                 ))
               )}
             </div>
-          </section>
+          </details>
         </div>
       </div>
     </div>

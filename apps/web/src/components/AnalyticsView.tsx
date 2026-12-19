@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import {
-  Download,
+  MoreHorizontal,
   RefreshCw,
   Send,
   TrendingDown,
@@ -53,6 +53,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
   const [dateRange, setDateRange] = useState<"7D" | "30D" | "90D">("30D");
   const [overview, setOverview] = useState<RegionalOverviewDto | null>(null);
   const [loadingOverview, setLoadingOverview] = useState(true);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [exportingKey, setExportingKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -163,6 +164,7 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
         res.fileName ??
         `aquasense-${reportType.toLowerCase()}.${format.toLowerCase()}`;
       triggerFileDownload(content, fileName, format);
+      setExportMenuOpen(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Export failed");
     } finally {
@@ -223,30 +225,6 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
 
           <button
             type="button"
-            disabled={exportingKey !== null}
-            onClick={() =>
-              void handleExport("STATION_MEASUREMENT_HISTORY", "CSV")
-            }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Measurements CSV
-          </button>
-
-          <button
-            type="button"
-            disabled={exportingKey !== null}
-            onClick={() =>
-              void handleExport("INCIDENT_RESOLUTION_REPORT", "JSON")
-            }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Incidents JSON
-          </button>
-
-          <button
-            type="button"
             onClick={() => void fetchOverview()}
             title="Refresh"
             aria-label="Refresh"
@@ -256,6 +234,46 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
               className={`h-3.5 w-3.5 ${loadingOverview ? "animate-spin" : ""}`}
             />
           </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setExportMenuOpen((o) => !o)}
+              title="Export reports"
+              aria-label="Export reports"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] text-[#525866] hover:text-[#0A0A0A] transition-colors cursor-pointer"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+
+            {exportMenuOpen && (
+              <div className="absolute right-0 top-10 z-20 w-48 rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] p-1 shadow-sm">
+                <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#525866]">
+                  Export
+                </p>
+                <button
+                  type="button"
+                  disabled={exportingKey !== null}
+                  onClick={() =>
+                    void handleExport("STATION_MEASUREMENT_HISTORY", "CSV")
+                  }
+                  className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
+                >
+                  Measurement History (CSV)
+                </button>
+                <button
+                  type="button"
+                  disabled={exportingKey !== null}
+                  onClick={() =>
+                    void handleExport("INCIDENT_RESOLUTION_REPORT", "JSON")
+                  }
+                  className="w-full rounded-md px-2.5 py-1.5 text-left text-xs text-[#0A0A0A] hover:bg-[#F2F4F6] cursor-pointer disabled:opacity-50"
+                >
+                  Incident Report (JSON)
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -475,99 +493,107 @@ export function AnalyticsView({ token, refreshTick }: AnalyticsViewProps) {
         </section>
       </div>
 
-      {/* Minimal Regional Summary & Q&A */}
-      <section className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-4 space-y-3">
-        <form onSubmit={(e) => void handleAskQuestion(e)} className="flex gap-2">
-          <input
-            type="text"
-            value={questionText}
-            onChange={(e) => setQuestionText(e.target.value)}
-            placeholder="Ask about regional risk, priority sites, or incidents..."
-            className="flex-1 rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-3 py-2 text-xs text-[#0A0A0A] outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
-          />
-          <button
-            type="submit"
-            disabled={aiLoading || !questionText.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#006689] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer disabled:opacity-50"
+      {/* Regional Summary & Q&A (collapsible) */}
+      <details className="rounded-xl border border-[#E3E7EB] bg-[#FFFFFF] p-4">
+        <summary className="cursor-pointer list-none text-xs font-semibold uppercase tracking-wider text-[#525866]">
+          Executive Brief & Q&A
+        </summary>
+        <div className="mt-3 space-y-3">
+          <form
+            onSubmit={(e) => void handleAskQuestion(e)}
+            className="flex gap-2"
           >
-            <Send className="h-3.5 w-3.5" />
-            Ask
-          </button>
-          <button
-            type="button"
-            disabled={aiLoading}
-            onClick={() => void handleGenerateBrief()}
-            className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
-          >
-            {aiLoading ? "Working..." : "Brief"}
-          </button>
-        </form>
+            <input
+              type="text"
+              value={questionText}
+              onChange={(e) => setQuestionText(e.target.value)}
+              placeholder="Ask about regional risk, priority sites, or incidents..."
+              className="flex-1 rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-3 py-2 text-xs text-[#0A0A0A] outline-none focus:border-[#006689] focus:bg-[#FFFFFF]"
+            />
+            <button
+              type="submit"
+              disabled={aiLoading || !questionText.trim()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#006689] px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] hover:bg-[#005270] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" />
+              Ask
+            </button>
+            <button
+              type="button"
+              disabled={aiLoading}
+              onClick={() => void handleGenerateBrief()}
+              className="rounded-lg border border-[#E3E7EB] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#0A0A0A] hover:bg-[#F2F4F6] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {aiLoading ? "Working..." : "Brief"}
+            </button>
+          </form>
 
-        {aiError && (
-          <p className="rounded-lg bg-[#FDE8E6] px-3 py-2 text-xs text-[#7F1D1D]">
-            {aiError}
-          </p>
-        )}
+          {aiError && (
+            <p className="rounded-lg bg-[#FDE8E6] px-3 py-2 text-xs text-[#7F1D1D]">
+              {aiError}
+            </p>
+          )}
 
-        {narrative && !aiLoading && (
-          <div className="space-y-2.5 border-t border-[#E3E7EB] pt-3 text-xs">
-            {(narrative.executiveSummary || narrative.answerSummary) && (
-              <p className="leading-relaxed text-[#0A0A0A]">
-                {narrative.executiveSummary || narrative.answerSummary}
-              </p>
-            )}
+          {narrative && !aiLoading && (
+            <div className="space-y-2.5 border-t border-[#E3E7EB] pt-3 text-xs">
+              {(narrative.executiveSummary || narrative.answerSummary) && (
+                <p className="leading-relaxed text-[#0A0A0A]">
+                  {narrative.executiveSummary || narrative.answerSummary}
+                </p>
+              )}
 
-            {narrative.claims && narrative.claims.length > 0 && (
-              <div className="space-y-2">
-                {narrative.claims.map((claim) => (
-                  <div
-                    key={claim.claimId}
-                    className="rounded-lg bg-[#F7F8F8] p-3"
-                  >
-                    <p className="text-[#0A0A0A]">{claim.statementText}</p>
-                    {claim.citationIds.length > 0 && (
-                      <div className="mt-1.5 flex flex-wrap gap-1">
-                        {claim.citationIds.map((cid) => {
-                          const cit = citationMap.get(cid);
-                          const isSelected =
-                            selectedCitation?.citationId === cid;
-                          return (
-                            <button
-                              key={cid}
-                              type="button"
-                              onClick={() =>
-                                setSelectedCitation(
-                                  isSelected ? null : (cit ?? null),
-                                )
-                              }
-                              className={`rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
-                                isSelected
-                                  ? "bg-[#006689] text-[#FFFFFF]"
-                                  : "bg-[#E3F3FC] text-[#001E2B]"
-                              }`}
-                            >
-                              [{cid}] {cit?.stationCode ?? ""}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+              {narrative.claims && narrative.claims.length > 0 && (
+                <div className="space-y-2">
+                  {narrative.claims.map((claim) => (
+                    <div
+                      key={claim.claimId}
+                      className="rounded-lg bg-[#F7F8F8] p-3"
+                    >
+                      <p className="text-[#0A0A0A]">{claim.statementText}</p>
+                      {claim.citationIds.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {claim.citationIds.map((cid) => {
+                            const cit = citationMap.get(cid);
+                            const isSelected =
+                              selectedCitation?.citationId === cid;
+                            return (
+                              <button
+                                key={cid}
+                                type="button"
+                                onClick={() =>
+                                  setSelectedCitation(
+                                    isSelected ? null : (cit ?? null),
+                                  )
+                                }
+                                className={`rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
+                                  isSelected
+                                    ? "bg-[#006689] text-[#FFFFFF]"
+                                    : "bg-[#E3F3FC] text-[#001E2B]"
+                                }`}
+                              >
+                                [{cid}] {cit?.stationCode ?? ""}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
 
-            {selectedCitation && (
-              <p className="rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-3 py-2 text-[#525866]">
-                <strong className="text-[#0A0A0A]">
-                  [{selectedCitation.citationId}]
-                </strong>{" "}
-                {selectedCitation.excerptLabel}
-              </p>
-            )}
-          </div>
-        )}
-      </section>
+              {selectedCitation && (
+                <p className="rounded-lg border border-[#E3E7EB] bg-[#F7F8F8] px-3 py-2 text-[#525866]">
+                  <strong className="text-[#0A0A0A]">
+                    [{selectedCitation.citationId}]
+                  </strong>{" "}
+                  {selectedCitation.excerptLabel}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </details>
     </div>
   );
 }
